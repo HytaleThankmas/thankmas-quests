@@ -1,0 +1,46 @@
+
+  Group #QuestHudContainer {
+    Anchor: (Right: 20, Top: 70,Width: 280, Height: 120);
+    LayoutMode: Top;
+    Background: #101622(0.85);
+    Padding: (Top: 10, Bottom: 10, Left: 14, Right: 14);
+
+    Label #QuestHeader {
+      Text: "ACTIVE QUEST";
+      Style: (
+        FontSize: 11,
+        TextColor: #FFCC00,
+        RenderBold: true,
+        LetterSpacing: 1.2
+      );
+    }
+
+    Label #QuestTitle {
+      Anchor: (Top: 4);
+      Text: "Quest Title";
+      Style: (
+        FontSize: 15,
+        TextColor: #FFFFFF,
+        RenderBold: true,
+        Wrap: true
+      );
+    }
+
+    Group #ObjectiveList {
+      Anchor: (Top: 4);
+      LayoutMode: Top;
+    }
+
+    Label #QuestStatus {
+      Anchor: (Top: 8);
+      Text: "";
+      Visible: false;
+      Style: (
+        FontSize: 12,
+        TextColor: #55FF55,
+        RenderBold: true,
+        Wrap: true
+      );
+    }
+  }
+

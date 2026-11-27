@@ -1,0 +1,24 @@
+Group #ObjectiveRow {
+  Anchor: (Top: 4);
+  LayoutMode: Left;
+
+  Label #ObjectiveStatus {
+    Anchor: (Width: 26);
+    Text: "[ ]";
+    Style: (
+      FontSize: 12,
+      TextColor: #D0D8E0,
+      RenderBold: true
+    );
+  }
+
+  Label #ObjectiveText {
+    Anchor: (Left: 4, Width: 220);
+    Text: "Objective Description";
+    Style: (
+      FontSize: 12,
+      TextColor: #D0D8E0,
+      Wrap: true
+    );
+  }
+}
