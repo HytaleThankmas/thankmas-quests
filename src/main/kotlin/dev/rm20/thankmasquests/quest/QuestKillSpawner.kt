@@ -1,0 +1,212 @@
+package dev.rm20.thankmasquests.quest
+
+import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes
+import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.component.RemoveReason
+import com.hypixel.hytale.component.Store
+import com.hypixel.hytale.component.query.Query
+import com.hypixel.hytale.math.vector.Rotation3f
+import com.hypixel.hytale.server.core.asset.type.attitude.Attitude
+import com.hypixel.hytale.server.core.universe.PlayerRef
+import com.hypixel.hytale.server.core.universe.world.World
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.hypixel.hytale.server.npc.NPCPlugin
+import com.hypixel.hytale.server.npc.blackboard.Blackboard
+import com.hypixel.hytale.server.npc.blackboard.view.attitude.AttitudeView
+import com.hypixel.hytale.server.npc.blackboard.view.attitude.IAttitudeProvider
+import dev.rm20.thankmasquests.ThankmasQuests
+import dev.rm20.thankmasquests.player.ActiveQuestProgress
+import dev.rm20.thankmasquests.systems.QuestNpcVisibilitySystem
+import org.joml.Vector3d
+import java.util.Collections
+import java.util.UUID
+import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
+import java.util.function.BiConsumer
+import java.util.logging.Level
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+/**
+ * Spawns and cleans up player-private NPCs for Kill objectives.
+ * Spawned NPCs have [QuestSpawnedNpcComponent] so only the owning player can see them.
+ */
+object QuestKillSpawner {
+
+    private val registeredWorlds: MutableSet<World> =
+        Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
+
+    private val playerSessions = ConcurrentHashMap<String, String>()
+
+    fun startSession(ownerUuid: String): String {
+        val sessionId = UUID.randomUUID().toString()
+        playerSessions[ownerUuid] = sessionId
+        return sessionId
+    }
+
+    fun endSession(ownerUuid: String) {
+        playerSessions.remove(ownerUuid)
+    }
+
+    fun getActiveSession(ownerUuid: String): String? = playerSessions[ownerUuid]
+
+    private fun ensureAttitudeProvider(store: Store<EntityStore>, ref: Ref<EntityStore>) {
+        val world = store.externalData.world
+        if (!registeredWorlds.add(world)) return
+
+        val blackboard = store.getResource(Blackboard.getResourceType())
+        val attitudeView = blackboard.getView(AttitudeView::class.java, ref, store)
+        attitudeView.registerProvider(IAttitudeProvider.OVERRIDE_PRIORITY - 10) { npcRef, _, target, accessor ->
+            val ownerComp = accessor.getComponent(npcRef, QuestSpawnedNpcComponent.componentType)
+                ?: return@registerProvider null
+            val targetPlayer = accessor.getComponent(target, PlayerRef.getComponentType())
+                ?: return@registerProvider null
+            if (targetPlayer.uuid.toString() != ownerComp.ownerUuid) Attitude.IGNORE else null
+        }
+    }
+
+    fun spawnForQuest(playerRef: PlayerRef, quest: Quest, progress: ActiveQuestProgress? = null) {
+        val ref = playerRef.reference ?: return
+        if (!ref.isValid) return
+        val store = ref.store
+        val world = store.externalData.world
+        val ownerUuid = playerRef.uuid.toString()
+        val sessionId = playerSessions.computeIfAbsent(ownerUuid) { UUID.randomUUID().toString() }
+
+        val task = Runnable {
+            if (!ref.isValid) return@Runnable
+            ensureAttitudeProvider(store, ref)
+            val npcPlugin = NPCPlugin.get()
+
+            for (obj in quest.objectives) {
+                if (obj !is QuestObjective.KillEntity) continue
+                val done = progress?.isObjectiveComplete(obj.id) == true
+                if (done) continue
+
+                val remaining = obj.count - (progress?.getProgress(obj.id) ?: 0)
+                if (remaining <= 0) continue
+
+                val existing = countSpawnedForObjective(store, ownerUuid, quest.id, obj.id, sessionId)
+                val toSpawn = remaining - existing
+                if (toSpawn <= 0) continue
+
+                val roleIndex = npcPlugin.getIndex(obj.targetEntity)
+                if (roleIndex == AssetMapWithIndexes.NOT_FOUND) {
+                    ThankmasQuests.LOGGER.at(Level.WARNING).log(
+                        "Cannot spawn kill quest NPC '${obj.targetEntity}' for quest '${quest.id}': NPC role not found."
+                    )
+                    continue
+                }
+
+                val area = obj.targetLocation
+                val radius = area.radius.coerceAtLeast(0.0)
+
+                repeat(toSpawn) {
+                    val spawnPos = if (radius > 0.0) {
+                        val dist = radius * sqrt(Random.nextDouble())
+                        val angle = Random.nextDouble() * 2.0 * Math.PI
+                        Vector3d(
+                            area.x + dist * cos(angle),
+                            area.y,
+                            area.z + dist * sin(angle)
+                        )
+                    } else {
+                        Vector3d(area.x, area.y, area.z)
+                    }
+
+                    npcPlugin.spawnEntity(
+                        store,
+                        roleIndex,
+                        spawnPos,
+                        Rotation3f.IDENTITY,
+                        null,
+                        { _, holder, _ ->
+                            holder.putComponent(
+                                QuestSpawnedNpcComponent.componentType,
+                                QuestSpawnedNpcComponent(
+                                    ownerUuid = ownerUuid,
+                                    questId = quest.id,
+                                    objectiveId = obj.id,
+                                    sessionId = sessionId,
+                                    spawnX = spawnPos.x,
+                                    spawnY = spawnPos.y,
+                                    spawnZ = spawnPos.z,
+                                    centerX = area.x,
+                                    centerY = area.y,
+                                    centerZ = area.z,
+                                    radius = radius
+                                )
+                            )
+                        },
+                        { _, npcEntityRef, _ ->
+                            QuestNpcVisibilitySystem.trackNpc(npcEntityRef, ownerUuid)
+                        }
+                    )
+                }
+            }
+        }
+
+        if (world.isInThread) {
+            task.run()
+        } else {
+            world.execute(task)
+        }
+    }
+
+    fun despawnForPlayer(store: Store<EntityStore>, ownerUuid: String, questId: String? = null) {
+        val world = store.externalData.world
+        val task = Runnable {
+            val toRemove = mutableListOf<Ref<EntityStore>>()
+            store.forEachChunk(Query.and(QuestSpawnedNpcComponent.componentType), BiConsumer { chunk, _ ->
+                for (i in 0 until chunk.size()) {
+                    val comp = chunk.getComponent(i, QuestSpawnedNpcComponent.componentType) ?: continue
+                    if (comp.ownerUuid == ownerUuid &&
+                        (questId == null || comp.questId.equals(questId, ignoreCase = true))
+                    ) {
+                        val entityRef = chunk.getReferenceTo(i)
+                        if (entityRef.isValid) {
+                            toRemove.add(entityRef)
+                        }
+                    }
+                }
+            })
+            for (entityRef in toRemove) {
+                QuestNpcVisibilitySystem.untrackNpc(entityRef)
+                if (entityRef.isValid) {
+                    store.removeEntity(entityRef, RemoveReason.REMOVE)
+                }
+            }
+        }
+
+        if (world.isInThread) {
+            task.run()
+        } else {
+            world.execute(task)
+        }
+    }
+
+    private fun countSpawnedForObjective(
+        store: Store<EntityStore>,
+        ownerUuid: String,
+        questId: String,
+        objectiveId: String,
+        sessionId: String
+    ): Int {
+        var count = 0
+        store.forEachChunk(Query.and(QuestSpawnedNpcComponent.componentType), BiConsumer { chunk, _ ->
+            for (i in 0 until chunk.size()) {
+                val comp = chunk.getComponent(i, QuestSpawnedNpcComponent.componentType) ?: continue
+                if (comp.ownerUuid == ownerUuid &&
+                    comp.sessionId == sessionId &&
+                    comp.questId.equals(questId, ignoreCase = true) &&
+                    comp.objectiveId.equals(objectiveId, ignoreCase = true)
+                ) {
+                    count++
+                }
+            }
+        })
+        return count
+    }
+}

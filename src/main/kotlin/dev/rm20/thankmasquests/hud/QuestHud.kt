@@ -37,19 +37,19 @@ class QuestHud(
             val player = store.getComponent(ref, Player.getComponentType())
                 ?: store.getComponent(ref, Player.getComponentType())
 
-            val activeEntry = comp?.getActiveQuestEntries()?.firstOrNull()
-            if (activeEntry == null) {
+            val trackedProgress = comp?.getTrackedQuest()
+            if (trackedProgress == null) {
                 hideForPlayer(playerRef)
                 return
             }
 
-            val quest = QuestRegistry.getQuest(activeEntry.first)
+            val quest = QuestRegistry.getQuest(trackedProgress.questId)
             if (quest == null) {
                 hideForPlayer(playerRef)
                 return
             }
 
-            val hud = QuestHud(playerRef, quest, activeEntry.second)
+            val hud = QuestHud(playerRef, quest, trackedProgress)
             if (player != null) {
                 player.hudManager.addCustomHud(playerRef, hud)
             } else {

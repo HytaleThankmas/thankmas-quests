@@ -95,7 +95,7 @@ class QuestBuilder(val id: String) {
         objectives.add(QuestObjective.InteractWithThing(id, description, targetId, count, location))
     }
 
-    fun kill(id: String, description: String, targetEntity: String, count: Int = 1, location: LocationArea? = null) {
+    fun kill(id: String, description: String, targetEntity: String, location: LocationArea, count: Int = 1) {
         objectives.add(QuestObjective.KillEntity(id, description, targetEntity, count, location))
     }
 

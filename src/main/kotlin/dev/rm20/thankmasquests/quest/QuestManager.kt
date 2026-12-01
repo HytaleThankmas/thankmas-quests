@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import dev.rm20.thankmasquests.hud.QuestHud
+import dev.rm20.thankmasquests.player.ActiveQuestProgress
 import dev.rm20.thankmasquests.player.PlayerQuestComponent
 import dev.rm20.thankmasquests.utils.QuestNotifier
 import dev.rm20.thankmasvault.economy.EconomyAPI
@@ -38,6 +39,130 @@ object QuestManager {
     }
 
     /**
+     * Gets all active quests for a player.
+     *
+     * @param playerRef the player ref
+     * @return the active quest progresses
+     */
+    fun getActiveQuests(playerRef: PlayerRef): List<ActiveQuestProgress> {
+        val ref = playerRef.reference ?: return emptyList()
+        return getActiveQuests(ref, ref.store)
+    }
+
+    /**
+     * Gets all active quests for a player entity.
+     *
+     * @param ref
+     * @param store
+     * @return the active quest progresses
+     */
+    fun getActiveQuests(ref: Ref<EntityStore>, store: Store<EntityStore>): List<ActiveQuestProgress> {
+        val comp = store.getComponent(ref, PlayerQuestComponent.componentType) ?: return emptyList()
+        return comp.getActiveQuestsList()
+    }
+
+    /**
+     * Gets a specific active quest for a player, or null if not active.
+     *
+     * @param playerRef the player ref
+     * @param questId the quest id
+     * @return the active quest progress
+     */
+    fun getActiveQuest(playerRef: PlayerRef, questId: String): ActiveQuestProgress? {
+        val ref = playerRef.reference ?: return null
+        return getActiveQuest(ref, ref.store, questId)
+    }
+
+    /**
+     * Gets a specific active quest for a player entity, or null if not active.
+     *
+     * @param ref
+     * @param store
+     * @param questId the quest id
+     * @return the active quest progress
+     */
+    fun getActiveQuest(ref: Ref<EntityStore>, store: Store<EntityStore>, questId: String): ActiveQuestProgress? {
+        val comp = store.getComponent(ref, PlayerQuestComponent.componentType) ?: return null
+        return comp.getActiveQuest(questId)
+    }
+
+    /**
+     * Checks whether a player has completed the given quest.
+     *
+     * @param playerRef the player ref
+     * @param questId the quest id
+     * @return `true` if the condition holds, `false` otherwise
+     */
+    fun isQuestCompleted(playerRef: PlayerRef, questId: String): Boolean {
+        val ref = playerRef.reference ?: return false
+        val comp = ref.store.getComponent(ref, PlayerQuestComponent.componentType) ?: return false
+        return comp.hasCompletedQuest(questId)
+    }
+
+    /**
+     * Checks whether a player currently has the given quest active.
+     *
+     * @param playerRef the player ref
+     * @param questId the quest id
+     * @return `true` if the condition holds, `false` otherwise
+     */
+    fun isQuestActive(playerRef: PlayerRef, questId: String): Boolean {
+        return getActiveQuest(playerRef, questId) != null
+    }
+
+    /**
+     * Gets the timestamp (epoch millis) when the player started the given active quest.
+     *
+     * @param playerRef the player ref
+     * @param questId the quest id
+     * @return the long
+     */
+    fun getQuestStartTime(playerRef: PlayerRef, questId: String): Long? {
+        return getActiveQuest(playerRef, questId)?.startedAt
+    }
+
+    /**
+     * Gets the player's currently tracked quest (the one displayed on the HUD).
+     *
+     * @param playerRef the player ref
+     * @return the active quest progress
+     */
+    fun getTrackedQuest(playerRef: PlayerRef): ActiveQuestProgress? {
+        val ref = playerRef.reference ?: return null
+        return getTrackedQuest(ref, ref.store)
+    }
+
+    /**
+     * Gets the player entity's currently tracked quest (the one displayed on the HUD).
+     *
+     * @param ref
+     * @param store
+     * @return the active quest progress
+     */
+    fun getTrackedQuest(ref: Ref<EntityStore>, store: Store<EntityStore>): ActiveQuestProgress? {
+        val comp = store.getComponent(ref, PlayerQuestComponent.componentType) ?: return null
+        return comp.getTrackedQuest()
+    }
+
+    /**
+     * Sets the player's tracked quest for the HUD (or pass null to untrack/hide).
+     *
+     * @param playerRef the player ref
+     * @param questId the quest id
+     * @return `true` if the condition holds, `false` otherwise
+     */
+    fun trackQuest(playerRef: PlayerRef, questId: String?): Boolean {
+        val ref = playerRef.reference ?: return false
+        val store = ref.store
+        val comp = ensureQuestComponent(ref, store)
+        val updated = comp.setTrackedQuest(questId)
+        if (updated) {
+            QuestHud.updateForPlayer(ref)
+        }
+        return updated
+    }
+
+    /**
      * Starts a quest for the player.
      *
      * @param playerRef the player ref
@@ -58,15 +183,22 @@ object QuestManager {
             return false
         }
 
-        // quest active
-        if (comp.activeQuests.isNotEmpty()) {
-            val activeQuestId = comp.activeQuests.keys.firstOrNull()
-            val activeTitle = activeQuestId?.let { QuestRegistry.getQuest(it)?.title } ?: "another quest"
-            playerRef.sendMessage(
-                Message.raw("You can only have 1 active quest at a time! You are currently working on '$activeTitle'. Complete or turn it in before starting another.")
-                    .color("#FF5555")
-            )
-            return false
+        val giverId = quest.questGiverNpcId?.trim()?.takeIf { it.isNotEmpty() }
+        if (giverId != null) {
+            val normalizedGiver = normalizeNpcId(giverId)
+            val existingFromNpc = comp.getActiveQuestEntries().firstNotNullOfOrNull { (activeId, _) ->
+                val activeQuest = QuestRegistry.getQuest(activeId) ?: return@firstNotNullOfOrNull null
+                val activeGiver = activeQuest.questGiverNpcId?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: return@firstNotNullOfOrNull null
+                if (normalizeNpcId(activeGiver) == normalizedGiver) activeQuest else null
+            }
+            if (existingFromNpc != null) {
+                playerRef.sendMessage(
+                    Message.raw("You already have an active quest from this NPC ('${existingFromNpc.title}'). Complete or abandon it before starting another!")
+                        .color("#FF5555")
+                )
+                return false
+            }
         }
 
         if (!quest.repeatable && comp.hasCompletedQuest(quest.id)) {
@@ -89,6 +221,7 @@ object QuestManager {
 
         val started = comp.startQuest(quest)
         if (started) {
+            QuestKillSpawner.spawnForQuest(playerRef, quest, comp.getActiveQuest(quest.id))
             QuestNotifier.notifyQuestStarted(playerRef, quest)
         }
         return started
@@ -109,6 +242,7 @@ object QuestManager {
 
         val removed = comp.abandonQuest(questId)
         if (removed) {
+            QuestKillSpawner.despawnForPlayer(store, playerRef.uuid.toString(), questId)
             val title = quest?.title ?: questId
             playerRef.sendMessage(
                 Message.raw("You abandoned the quest '$title'.").color("#FFAA00")
@@ -172,7 +306,6 @@ object QuestManager {
         val completed = active.updateProgress(objective.id, current, objective.count)
 
         if (completed) {
-            QuestNotifier.notifyObjectiveCompleted(playerRef, quest, objective)
             if (active.isAllObjectivesComplete(quest)) {
                 if (quest.autoCompleteOnFinish) {
                     completeQuest(playerRef, quest.id)
@@ -180,8 +313,72 @@ object QuestManager {
                     QuestNotifier.notifyQuestReadyToTurnIn(playerRef, quest)
                 }
             }
+            else
+            {
+                QuestNotifier.notifyObjectiveCompleted(playerRef, quest, objective)
+            }
         } else {
-            QuestNotifier.notifyObjectiveUpdated(playerRef, quest, objective, current, objective.count)
+            //QuestNotifier.notifyObjectiveUpdated(playerRef, quest, objective, current, objective.count)
+        }
+
+        return true
+    }
+
+    /**
+     * Sets progress on an objective to an exact value
+     *
+     * @param playerRef the player ref
+     * @param questId the quest id
+     * @param objectiveId the objective id
+     * @param current
+     * @param notify
+     * @return `true` if the condition holds, `false` otherwise
+     */
+    fun setObjectiveProgress(
+        playerRef: PlayerRef,
+        questId: String,
+        objectiveId: String,
+        current: Int,
+        notify: Boolean = true
+    ): Boolean {
+        val ref = playerRef.reference ?: return false
+        val store = ref.store
+        val quest = QuestRegistry.getQuest(questId) ?: return false
+        val comp = ensureQuestComponent(ref, store)
+
+        val active = comp.getActiveQuest(quest.id) ?: return false
+        val objective = quest.objectives.firstOrNull { it.id.equals(objectiveId, ignoreCase = true) } ?: return false
+
+        val previous = active.getProgress(objective.id)
+        val wasComplete = active.isObjectiveComplete(objective.id)
+        val clamped = current.coerceIn(0, objective.count)
+        val completed = active.setObjectiveProgress(objective.id, clamped, objective.count)
+
+        if (clamped == previous && completed == wasComplete) {
+            return false
+        }
+
+        if (completed && !wasComplete) {
+            if (notify) {
+                QuestNotifier.notifyObjectiveCompleted(playerRef, quest, objective)
+            } else {
+                QuestHud.updateForPlayer(ref)
+            }
+            if (active.isAllObjectivesComplete(quest)) {
+                if (quest.autoCompleteOnFinish) {
+                    completeQuest(playerRef, quest.id)
+                } else if (notify) {
+                    QuestNotifier.notifyQuestReadyToTurnIn(playerRef, quest)
+                }
+            }
+        } else if (clamped > previous) {
+            if (notify) {
+                //QuestNotifier.notifyObjectiveUpdated(playerRef, quest, objective, clamped, objective.count)
+            } else {
+                QuestHud.updateForPlayer(ref)
+            }
+        } else {
+            QuestHud.updateForPlayer(ref)
         }
 
         return true
@@ -293,10 +490,14 @@ object QuestManager {
 
         // Mark Completed in component
         comp.completeQuest(quest)
+        QuestKillSpawner.despawnForPlayer(store, playerRef.uuid.toString(), quest.id)
 
         // Send Notification
         QuestNotifier.notifyQuestCompleted(playerRef, quest)
 
         return true
     }
+
+    private fun normalizeNpcId(npcId: String): String =
+        npcId.trim().lowercase().replace("_", "").replace("-", "").replace(" ", "")
 }

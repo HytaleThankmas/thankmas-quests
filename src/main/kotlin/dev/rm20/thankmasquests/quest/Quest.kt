@@ -110,7 +110,7 @@ sealed class QuestObjective(
         override val description: String,
         val targetEntity: String, // Model name, entity type or role
         val requiredKills: Int = 1,
-        val targetLocation: LocationArea? = null,
+        val targetLocation: LocationArea,
         override val shopId: String? = null,
         override val shopItem: String? = null
     ) : QuestObjective(id, description, ObjectiveType.KILL, count = requiredKills, location = targetLocation, shopId = shopId, shopItem = shopItem)
@@ -210,7 +210,10 @@ data class Quest(
                     QuestObjective.InteractWithThing(objId, desc, asset.target ?: "", asset.count, area, sId, sItem)
                 }
                 ObjectiveType.KILL -> {
-                    QuestObjective.KillEntity(objId, desc, asset.target ?: "*", asset.count, area, sId, sItem)
+                    val loc = area ?: throw IllegalArgumentException(
+                        "Kill objective '$objId' requires X, Y, and Z coordinates."
+                    )
+                    QuestObjective.KillEntity(objId, desc, asset.target ?: "*", asset.count, loc, sId, sItem)
                 }
                 ObjectiveType.GATHER -> {
                     QuestObjective.GatherItem(

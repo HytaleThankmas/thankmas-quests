@@ -16,6 +16,7 @@ import dev.rm20.thankmasquests.player.PlayerQuestComponent
 import dev.rm20.thankmasquests.quest.QuestManager
 import dev.rm20.thankmasquests.quest.QuestObjective
 import dev.rm20.thankmasquests.quest.QuestRegistry
+import dev.rm20.thankmasquests.quest.QuestSpawnedNpcComponent
 
 class QuestKillSystem : DeathSystems.OnDeathSystem() {
 
@@ -38,6 +39,15 @@ class QuestKillSystem : DeathSystems.OnDeathSystem() {
         val questComp = store.getComponent(attackerRef, PlayerQuestComponent.componentType) ?: return
         if (questComp.activeQuests.isEmpty()) return
 
+        val ownerComp = store.getComponent(ref, QuestSpawnedNpcComponent.componentType)
+        val playerUuid = playerRef.uuid.toString()
+        if (ownerComp != null) {
+            if (ownerComp.ownerUuid != playerUuid) {
+                return
+            }
+            QuestNpcVisibilitySystem.untrackNpc(ref)
+        }
+
         // Extract killed entity properties
         val modelComp = store.getComponent(ref, ModelComponent.getComponentType())
         val nameplate = store.getComponent(ref, Nameplate.getComponentType())
@@ -52,6 +62,15 @@ class QuestKillSystem : DeathSystems.OnDeathSystem() {
 
             for (obj in quest.objectives) {
                 if (obj is QuestObjective.KillEntity && !progress.isObjectiveComplete(obj.id)) {
+                    if (ownerComp != null) {
+                        if (ownerComp.questId.equals(quest.id, ignoreCase = true) &&
+                            ownerComp.objectiveId.equals(obj.id, ignoreCase = true)
+                        ) {
+                            QuestManager.advanceObjective(playerRef, quest.id, obj.id, 1)
+                        }
+                        continue
+                    }
+
                     val targetMatches = obj.targetEntity == "*" || obj.targetEntity.equals(
                         modelName,
                         ignoreCase = true
@@ -60,12 +79,11 @@ class QuestKillSystem : DeathSystems.OnDeathSystem() {
                         ignoreCase = true
                     ) || entityName.contains(obj.targetEntity, ignoreCase = true)
 
-                    val locationMatches =
-                        obj.targetLocation == null || (entityPos != null && obj.targetLocation.contains(
-                            entityPos.x,
-                            entityPos.y,
-                            entityPos.z
-                        ))
+                    val locationMatches = entityPos != null && obj.targetLocation.contains(
+                        entityPos.x,
+                        entityPos.y,
+                        entityPos.z
+                    )
 
                     if (targetMatches && locationMatches) {
                         QuestManager.advanceObjective(playerRef, quest.id, obj.id, 1)

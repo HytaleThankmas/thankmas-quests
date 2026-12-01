@@ -98,9 +98,29 @@ class PlayerQuestComponent : Component<EntityStore> {
     @SerialName("CompletedQuests")
     var completedQuests: List<String> = emptyList()
 
+    @SerialName("TrackedQuestId")
+    var trackedQuestId: String? = null
+
     fun hasActiveQuest(questId: String): Boolean = activeQuests.containsKey(questId.lowercase())
 
     fun getActiveQuest(questId: String): ActiveQuestProgress? = activeQuests[questId.lowercase()]
+
+    fun getTrackedQuest(): ActiveQuestProgress? {
+        val tracked = trackedQuestId ?: return activeQuests.values.firstOrNull()
+        if (tracked.isEmpty()) return null
+        return activeQuests[tracked.lowercase()] ?: activeQuests.values.firstOrNull()
+    }
+
+    fun setTrackedQuest(questId: String?): Boolean {
+        if (questId == null) {
+            trackedQuestId = ""
+            return true
+        }
+        val key = questId.lowercase()
+        if (!hasActiveQuest(key)) return false
+        trackedQuestId = key
+        return true
+    }
 
     fun hasCompletedQuest(questId: String): Boolean = completedQuests.any { it.equals(questId, ignoreCase = true) }
 
@@ -109,11 +129,14 @@ class PlayerQuestComponent : Component<EntityStore> {
         if (hasActiveQuest(key)) return false
         if (!quest.repeatable && hasCompletedQuest(key)) return false
 
-        val progress = ActiveQuestProgress(quest.id)
+        val progress = ActiveQuestProgress(quest.id, System.currentTimeMillis())
         for (obj in quest.objectives) {
             progress.objectives[obj.id.lowercase()] = ObjectiveProgress(obj.id, 0, false)
         }
         activeQuests[key] = progress
+        if (trackedQuestId.isNullOrEmpty() || !hasActiveQuest(trackedQuestId!!)) {
+            trackedQuestId = key
+        }
         return true
     }
 
@@ -123,18 +146,28 @@ class PlayerQuestComponent : Component<EntityStore> {
         if (!hasCompletedQuest(key)) {
             completedQuests = completedQuests + key
         }
+        if (trackedQuestId.equals(key, ignoreCase = true)) {
+            trackedQuestId = activeQuests.keys.firstOrNull()
+        }
         return true
     }
 
     fun abandonQuest(questId: String): Boolean {
         val key = questId.lowercase()
-        return activeQuests.remove(key) != null
+        val removed = activeQuests.remove(key) != null
+        if (removed && trackedQuestId.equals(key, ignoreCase = true)) {
+            trackedQuestId = activeQuests.keys.firstOrNull()
+        }
+        return removed
     }
 
     fun resetQuest(questId: String) {
         val key = questId.lowercase()
         activeQuests.remove(key)
         completedQuests = completedQuests.filterNot { it.equals(key, ignoreCase = true) }
+        if (trackedQuestId.equals(key, ignoreCase = true)) {
+            trackedQuestId = activeQuests.keys.firstOrNull()
+        }
     }
 
     fun getActiveQuestEntries(): List<Pair<String, ActiveQuestProgress>> =
@@ -146,6 +179,7 @@ class PlayerQuestComponent : Component<EntityStore> {
         val copy = PlayerQuestComponent()
         copy.activeQuests = ConcurrentHashMap(activeQuests.mapValues { it.value.copy() })
         copy.completedQuests = ArrayList(completedQuests)
+        copy.trackedQuestId = trackedQuestId
         return copy
     }
 

@@ -147,7 +147,7 @@ object QuestNotifier {
         }
 
         try {
-            QuestHud.hideForPlayer(playerRef)
+            QuestHud.updateForPlayer(playerRef)
         } catch (_: Exception) {
         }
     }

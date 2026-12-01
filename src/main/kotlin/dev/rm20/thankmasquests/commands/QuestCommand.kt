@@ -13,9 +13,14 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import dev.rm20.thankmasquests.hud.QuestHud
+import dev.rm20.thankmasquests.integration.AnglersAlmanacIntegration
 import dev.rm20.thankmasquests.player.PlayerQuestComponent
+import dev.rm20.thankmasquests.quest.QuestKillSpawner
 import dev.rm20.thankmasquests.quest.QuestManager
 import dev.rm20.thankmasquests.quest.QuestRegistry
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
 import javax.annotation.Nonnull
 
@@ -27,13 +32,17 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
 
         addSubCommand(ListSubCommand())
         addSubCommand(InfoSubCommand())
+        addSubCommand(TrackSubCommand())
         addSubCommand(StartSubCommand())
         addSubCommand(AbandonSubCommand())
         addSubCommand(CompleteSubCommand())
         addSubCommand(ResetSubCommand())
+        addSubCommand(FishSubCommand())
     }
 
-    private class AbandonSubCommand : AbstractPlayerCommand("abandon", "Abandon your currently active quest") {
+    private class AbandonSubCommand : AbstractPlayerCommand("abandon", "Abandon an active quest") {
+        private val questIdArg = withOptionalArg("questId", "ID of the quest to abandon", ArgTypes.STRING)
+
         init {
             requireNoPermission()
         }
@@ -46,14 +55,82 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
             @Nonnull world: World
         ) {
             val comp = store.getComponent(ref, PlayerQuestComponent.componentType)
-            val activeEntry = comp?.getActiveQuestEntries()?.firstOrNull()
-            if (activeEntry == null) {
+            if (comp == null || comp.activeQuests.isEmpty()) {
                 context.sendMessage(
                     Message.raw("You do not have any active quests to abandon.").color("#FF5555")
                 )
                 return
             }
-            QuestManager.abandonQuest(playerRef, activeEntry.first)
+
+            val requestedId = questIdArg.get(context)?.trim()
+            val targetId = if (!requestedId.isNullOrEmpty()) {
+                if (!comp.hasActiveQuest(requestedId)) {
+                    context.sendMessage(
+                        Message.raw("You do not have active quest '$requestedId'.").color("#FF5555")
+                    )
+                    return
+                }
+                requestedId
+            } else {
+                comp.getTrackedQuest()?.questId ?: comp.getActiveQuestEntries().firstOrNull()?.first
+            }
+
+            if (targetId == null) {
+                context.sendMessage(
+                    Message.raw("Specify a quest ID to abandon: /quest abandon <questId>").color("#FFAA00")
+                )
+                return
+            }
+            QuestManager.abandonQuest(playerRef, targetId)
+        }
+    }
+
+    private class TrackSubCommand : AbstractPlayerCommand("track", "Track an active quest on your HUD") {
+        private val questIdArg = withOptionalArg("questId", "ID of the quest to track (or 'none' to hide)", ArgTypes.STRING)
+
+        init {
+            requireNoPermission()
+        }
+
+        override fun execute(
+            @Nonnull context: CommandContext,
+            @Nonnull store: Store<EntityStore>,
+            @Nonnull ref: Ref<EntityStore>,
+            @Nonnull playerRef: PlayerRef,
+            @Nonnull world: World
+        ) {
+            val comp = store.getComponent(ref, PlayerQuestComponent.componentType)
+            val requestedId = questIdArg.get(context)?.trim()
+
+            if (requestedId.isNullOrEmpty()) {
+                val tracked = comp?.getTrackedQuest()
+                if (tracked == null) {
+                    context.sendMessage(
+                        Message.raw("You are not currently tracking any quest. Use /quest track <id>.").color("#FFAA00")
+                    )
+                } else {
+                    val title = QuestRegistry.getQuest(tracked.questId)?.title ?: tracked.questId
+                    context.sendMessage(
+                        Message.raw("Currently tracking: $title (${tracked.questId})").color("#55FF55")
+                    )
+                }
+                return
+            }
+
+            if (requestedId.equals("none", ignoreCase = true) || requestedId.equals("clear", ignoreCase = true)) {
+                QuestManager.trackQuest(playerRef, null)
+                context.sendMessage(Message.raw("Quest HUD hidden.").color("#FFAA00"))
+                return
+            }
+
+            if (QuestManager.trackQuest(playerRef, requestedId)) {
+                val title = QuestRegistry.getQuest(requestedId)?.title ?: requestedId
+                context.sendMessage(Message.raw("Now tracking '$title' on your HUD.").color("#55FF55"))
+            } else {
+                context.sendMessage(
+                    Message.raw("You do not have active quest '$requestedId'.").color("#FF5555")
+                )
+            }
         }
     }
 
@@ -84,30 +161,40 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
                 return
             }
 
-            val msg = Message.raw("=== Active Quest ===\n").color("#FFAA00").bold(true)
+            val trackedId = comp.getTrackedQuest()?.questId
+            val msg = Message.raw("=== Active Quests ===\n").color("#FFAA00").bold(true)
             for ((questId, progress) in comp.getActiveQuestEntries()) {
                 val q = QuestRegistry.getQuest(questId)
                 val title = q?.title ?: questId
                 val ready = q != null && progress.isAllObjectivesComplete(q)
+                val isTracked = trackedId != null && trackedId.equals(questId, ignoreCase = true)
+                val trackedTag = if (isTracked) " [Tracked]" else ""
                 val statusMsg = if (ready) {
-                    Message.raw(" [Ready to Turn In]\n").color("#55FF55")
+                    Message.raw(" [Ready to Turn In]").color("#55FF55")
                 } else {
-                    Message.raw(" [In Progress]\n").color("#FFCC00")
+                    Message.raw(" [In Progress]").color("#FFCC00")
                 }
 
                 msg.insert(Message.raw("- $title ").color("#FFFF55"))
                     .insert(Message.raw("(ID: $questId)").color("#AAAAAA"))
                     .insert(statusMsg)
+                if (trackedTag.isNotEmpty()) {
+                    msg.insert(Message.raw(trackedTag).color("#55FFFF"))
+                }
+                msg.insert(Message.raw("\n"))
             }
             msg.insert(
-                Message.raw("Tip: Check the top-right HUD or use /quest info <id> for details.").color("#AAAAAA")
+                Message.raw("Tip: Use /quest track <id> to change your HUD quest, or /quest info <id> for details.")
+                    .color("#AAAAAA")
             )
             context.sendMessage(msg)
         }
     }
 
     private class InfoSubCommand :
-        AbstractPlayerCommand("info", "View detailed objective progress for your active quest") {
+        AbstractPlayerCommand("info", "View detailed objective progress for an active quest") {
+
+        private val questIdArg = withOptionalArg("questId", "ID of the quest", ArgTypes.STRING)
 
         init {
             requireNoPermission()
@@ -121,10 +208,20 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
             @Nonnull world: World
         ) {
             val comp = store.getComponent(ref, PlayerQuestComponent.componentType)
-            val progress = comp?.activeQuests?.values?.firstOrNull()
+            val requestedId = questIdArg.get(context)?.trim()
+            val progress = if (!requestedId.isNullOrEmpty()) {
+                comp?.getActiveQuest(requestedId)
+            } else {
+                comp?.getTrackedQuest() ?: comp?.activeQuests?.values?.firstOrNull()
+            }
 
             if (progress == null) {
-                context.sendMessage(Message.raw("You do not have an active quest.").color("#FF5555"))
+                val msg = if (!requestedId.isNullOrEmpty()) {
+                    "You do not have active quest '$requestedId'."
+                } else {
+                    "You do not have an active quest."
+                }
+                context.sendMessage(Message.raw(msg).color("#FF5555"))
                 return
             }
 
@@ -137,9 +234,20 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
                 return
             }
 
+            val startedStr = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+                .withZone(ZoneId.systemDefault())
+                .format(Instant.ofEpochMilli(progress.startedAt))
+
             val msg = Message.raw("=== ${quest.title} ===\n").color("#FFAA00").bold(true)
-                .insert(Message.raw("${quest.description}\n\n").color("#AAAAAA"))
+                .insert(Message.raw("${quest.description}\n").color("#AAAAAA"))
+                .insert(Message.raw("Started: $startedStr\n\n").color("#888888"))
                 .insert(Message.raw("Objectives:\n").color("#FFCC00").bold(true))
+
+            val missingFishByObjective = if (quest.id.equals(AnglersAlmanacIntegration.QUEST_ID, ignoreCase = true)) {
+                runCatching { AnglersAlmanacIntegration.getMissingFishByObjective(playerRef) }.getOrDefault(emptyMap())
+            } else {
+                emptyMap()
+            }
 
             for (obj in quest.objectives) {
                 val done = progress.isObjectiveComplete(obj.id)
@@ -162,6 +270,12 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
                     msg.insert(Message.raw(locText).color("#55FFFF"))
                 }
                 msg.insert(Message.raw("\n"))
+
+                val missing = missingFishByObjective[obj.id]
+                if (!done && !missing.isNullOrEmpty()) {
+                    msg.insert(Message.raw("    Missing: ").color("#AAAAAA"))
+                        .insert(Message.raw("${missing.joinToString(", ")}\n").color("#FFCC88"))
+                }
             }
 
             val rewardParts = mutableListOf<Message>()
@@ -282,6 +396,7 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
                 val comp = store.getComponent(ref, PlayerQuestComponent.componentType)
                 if (comp != null) {
                     comp.resetQuest(questId)
+                    QuestKillSpawner.despawnForPlayer(store, targetRef.uuid.toString(), questId)
                     QuestHud.updateForPlayer(targetRef)
                     context.sendMessage(
                         Message.raw("Reset quest '$questId' for ${targetRef.username}.").color("#55FF55")
@@ -290,6 +405,62 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
             }
 
             return CompletableFuture.completedFuture(null)
+        }
+    }
+
+    private class FishSubCommand : AbstractPlayerCommand("fish", "View caught and missing fish per habitat") {
+        private val habitatArg = withOptionalArg("habitat", "Filter by habitat name", ArgTypes.STRING)
+
+        init {
+            addAliases("missing", "missingfish")
+            requireNoPermission()
+        }
+
+        override fun execute(
+            @Nonnull context: CommandContext,
+            @Nonnull store: Store<EntityStore>,
+            @Nonnull ref: Ref<EntityStore>,
+            @Nonnull playerRef: PlayerRef,
+            @Nonnull world: World
+        ) {
+            val statuses = runCatching { AnglersAlmanacIntegration.getFishStatusByVolume(playerRef) }
+                .getOrElse {
+                    context.sendMessage(Message.raw("Angler's Almanac is not available.").color("#FF5555"))
+                    return
+                }
+
+            if (statuses.isEmpty()) {
+                context.sendMessage(Message.raw("No fishing habitat data is loaded yet.").color("#FFAA00"))
+                return
+            }
+
+            val filter = habitatArg.get(context)?.trim()?.takeIf { it.isNotEmpty() }
+            val filtered = if (filter != null) {
+                statuses.filter {
+                    it.displayName.contains(filter, ignoreCase = true) ||
+                        it.volumeName.contains(filter, ignoreCase = true)
+                }
+            } else {
+                statuses
+            }
+
+            if (filtered.isEmpty()) {
+                context.sendMessage(Message.raw("No fishing habitat matching '$filter'.").color("#FF5555"))
+                return
+            }
+
+            val msg = Message.raw("=== Angler's Hunt Progress ===\n").color("#FFAA00").bold(true)
+            for (status in filtered) {
+                val complete = status.missingFishNames.isEmpty()
+                val check = if (complete) Message.raw("[X] ").color("#55FF55") else Message.raw("[ ] ").color("#888888")
+                msg.insert(check)
+                    .insert(Message.raw("${status.displayName} (${status.caught}/${status.total})\n").color(if (complete) "#55FF55" else "#FFFFFF"))
+                if (!complete) {
+                    msg.insert(Message.raw("    Missing: ").color("#AAAAAA"))
+                        .insert(Message.raw("${status.missingFishNames.joinToString(", ")}\n").color("#FFCC88"))
+                }
+            }
+            context.sendMessage(msg)
         }
     }
 }

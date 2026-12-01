@@ -94,6 +94,7 @@ object VaultDialogueIntegration {
     private fun processNpcDialogue(
         playerRef: PlayerRef, npcRef: Ref<EntityStore>, npcName: String, originalDialogue: Dialogue
     ): Dialogue {
+        PlayerHuntIntegration.onPlayerNpcInteracted(playerRef, npcRef, npcName)
         val ref = playerRef.reference ?: return originalDialogue
         val store = ref.store
         val comp = QuestManager.ensureQuestComponent(ref, store)
@@ -172,11 +173,6 @@ object VaultDialogueIntegration {
             }
         }
 
-        val activeEntry = comp.getActiveQuestEntries().firstOrNull()
-        val activeQuestId = activeEntry?.first
-        val activeQuest = activeQuestId?.let { QuestRegistry.getQuest(it) }
-        val activeQuestTitle = activeQuest?.title ?: activeQuestId
-
         for (quest in activeQuestsForNpc) {
             val progressNodeId = "quest_progress_${quest.id}"
             newChoices.add(
@@ -196,9 +192,7 @@ object VaultDialogueIntegration {
             modified = true
         }
 
-        // quest logic:
-        // Active quest with this NPC -> Hide new quest offers.
-        // Active quest with another NPC -> Show offer and confirmation second dialogue
+        // Offer an eligible quest from this NPC if the player has no active quest with this NPC
         if (activeQuestsForNpc.isEmpty()) {
             val questToOffer = eligibleQuests.randomOrNull()
             if (questToOffer != null) {
@@ -213,53 +207,18 @@ object VaultDialogueIntegration {
                     )
                 )
 
-                if (activeQuestTitle != null) {
-
-                    // Active quest with another NPC -> Show offer and confirmation second dialogue
-                    val confirmSwitchNodeId = "quest_confirm_switch_${questToOffer.id}"
-
-                    nodes[offerNodeId] = DialogueNode(
-                        content = listOf(Content(subtitle = offerText)), choices = listOf(
-                            Choice(
-                                title = "Accept Quest", next = confirmSwitchNodeId, icon = "Speach"
-                            ), Choice(
-                                title = "Not right now", next = startNodeId, icon = "Doors"
-                            )
+                nodes[offerNodeId] = DialogueNode(
+                    content = listOf(Content(subtitle = offerText)), choices = listOf(
+                        Choice(
+                            title = "Accept Quest",
+                            action = "startQuest:${questToOffer.id}",
+                            next = acceptedNodeId,
+                            icon = "Speach"
+                        ), Choice(
+                            title = "Not right now", next = startNodeId, icon = "Doors"
                         )
                     )
-
-                    nodes[confirmSwitchNodeId] = DialogueNode(
-                        content = listOf(
-                            Content(
-                                subtitle = "You currently have a quest in progress: '$activeQuestTitle'. Accepting this will abandon '$activeQuestTitle' and forfeit its progress. Are you sure you want to end '$activeQuestTitle' and start '${questToOffer.title}'?"
-                            )
-                        ), choices = listOf(
-                            Choice(
-                                title = "Abandon current quest & Accept",
-                                action = "switchQuest:${questToOffer.id}",
-                                next = acceptedNodeId,
-                                icon = "Speach"
-                            ), Choice(
-                                title = "Keep my current quest", next = startNodeId, icon = "Doors"
-                            )
-                        )
-                    )
-                } else {
-
-                    // No active quests
-                    nodes[offerNodeId] = DialogueNode(
-                        content = listOf(Content(subtitle = offerText)), choices = listOf(
-                            Choice(
-                                title = "Accept Quest",
-                                action = "startQuest:${questToOffer.id}",
-                                next = acceptedNodeId,
-                                icon = "Speach"
-                            ), Choice(
-                                title = "Not right now", next = startNodeId, icon = "Doors"
-                            )
-                        )
-                    )
-                }
+                )
 
                 nodes[acceptedNodeId] = DialogueNode(
                     content = listOf(
