@@ -9,16 +9,16 @@ object VaultShopIntegration {
 
     fun registerShopHooks() {
         ShopItemRegistry.registerQuestChecker(object : ShopItemRegistry.QuestChecker {
-            override fun isQuestActive(playerRef: PlayerRef, questId: String): Boolean {
+            override fun isQuestCompleted(playerRef: PlayerRef, questId: String): Boolean {
                 val ref = playerRef.reference ?: return false
                 val comp = ref.store.getComponent(ref, PlayerQuestComponent.componentType) ?: return false
-                return comp.hasActiveQuest(questId)
+                return comp.hasCompletedQuest(questId)
             }
 
-            override fun getActiveQuestIds(playerRef: PlayerRef): Set<String> {
+            override fun getCompletedQuestIds(playerRef: PlayerRef): Set<String> {
                 val ref = playerRef.reference ?: return emptySet()
                 val comp = ref.store.getComponent(ref, PlayerQuestComponent.componentType) ?: return emptySet()
-                return comp.activeQuests.keys
+                return comp.completedQuests.toSet()
             }
 
             override fun getQuestShopItems(playerRef: PlayerRef, shopId: String): List<String> {
