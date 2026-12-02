@@ -14,6 +14,17 @@ import dev.rm20.thankmasquests.player.PlayerQuestComponent
 import dev.rm20.thankmasquests.utils.QuestNotifier
 import dev.rm20.thankmasvault.economy.EconomyAPI
 
+data class QuestPrerequisiteInfo(
+    val questId: String, val title: String
+)
+
+data class AvailableQuestInfo(
+    val quest: Quest,
+    val questGiverNpcId: String?,
+    val missingPrerequisites: List<QuestPrerequisiteInfo>,
+    val prerequisitesMet: Boolean = missingPrerequisites.isEmpty()
+)
+
 /**
  * Quest manager
  * Singleton object — a single shared instance.
@@ -59,6 +70,52 @@ object QuestManager {
     fun getActiveQuests(ref: Ref<EntityStore>, store: Store<EntityStore>): List<ActiveQuestProgress> {
         val comp = store.getComponent(ref, PlayerQuestComponent.componentType) ?: return emptyList()
         return comp.getActiveQuestsList()
+    }
+
+    /**
+     * Gets all quests that the player has not yet started or completed, along with
+     * quest-giver NPC and prerequisite details.
+     *
+     * @param playerRef the player ref
+     * @return available quests
+     */
+    fun getAvailableQuests(playerRef: PlayerRef): List<AvailableQuestInfo> {
+        val ref = playerRef.reference ?: return emptyList()
+        return getAvailableQuests(ref, ref.store)
+    }
+
+    /**
+     * Gets all quests that the player has not yet started or completed, along with
+     * quest-giver NPC and prerequisite details.
+     *
+     * @param ref the player entity ref
+     * @param store the entity store
+     * @return available quests
+     */
+    fun getAvailableQuests(ref: Ref<EntityStore>, store: Store<EntityStore>): List<AvailableQuestInfo> {
+        val comp = store.getComponent(ref, PlayerQuestComponent.componentType)
+        return QuestRegistry.getAllQuests().asSequence().filter { quest ->
+                val isActive = comp?.hasActiveQuest(quest.id) == true
+                val isCompleted = comp?.hasCompletedQuest(quest.id) == true
+                !isActive && !isCompleted
+            }.map { quest ->
+                val missingPrereqs =
+                    quest.prerequisites.filter { prereqId -> comp?.hasCompletedQuest(prereqId) != true }
+                        .map { prereqId ->
+                            val prereqTitle = QuestRegistry.getQuest(prereqId)?.title ?: prereqId
+                            QuestPrerequisiteInfo(questId = prereqId, title = prereqTitle)
+                        }
+
+                val giverNpc = quest.questGiverNpcId?.trim()?.takeIf { it.isNotEmpty() }
+                AvailableQuestInfo(
+                    quest = quest,
+                    questGiverNpcId = giverNpc,
+                    missingPrerequisites = missingPrereqs,
+                    prerequisitesMet = missingPrereqs.isEmpty()
+                )
+            }
+            .sortedWith(compareByDescending<AvailableQuestInfo> { it.prerequisitesMet }.thenBy { it.quest.title.lowercase() })
+            .toList()
     }
 
     /**
@@ -188,8 +245,8 @@ object QuestManager {
             val normalizedGiver = normalizeNpcId(giverId)
             val existingFromNpc = comp.getActiveQuestEntries().firstNotNullOfOrNull { (activeId, _) ->
                 val activeQuest = QuestRegistry.getQuest(activeId) ?: return@firstNotNullOfOrNull null
-                val activeGiver = activeQuest.questGiverNpcId?.trim()?.takeIf { it.isNotEmpty() }
-                    ?: return@firstNotNullOfOrNull null
+                val activeGiver =
+                    activeQuest.questGiverNpcId?.trim()?.takeIf { it.isNotEmpty() } ?: return@firstNotNullOfOrNull null
                 if (normalizeNpcId(activeGiver) == normalizedGiver) activeQuest else null
             }
             if (existingFromNpc != null) {
@@ -287,10 +344,7 @@ object QuestManager {
      * @return `true` if the condition holds, `false` otherwise
      */
     fun advanceObjective(
-        playerRef: PlayerRef,
-        questId: String,
-        objectiveId: String,
-        amount: Int = 1
+        playerRef: PlayerRef, questId: String, objectiveId: String, amount: Int = 1
     ): Boolean {
         val ref = playerRef.reference ?: return false
         val store = ref.store
@@ -312,9 +366,7 @@ object QuestManager {
                 } else {
                     QuestNotifier.notifyQuestReadyToTurnIn(playerRef, quest)
                 }
-            }
-            else
-            {
+            } else {
                 QuestNotifier.notifyObjectiveCompleted(playerRef, quest, objective)
             }
         } else {
@@ -335,11 +387,7 @@ object QuestManager {
      * @return `true` if the condition holds, `false` otherwise
      */
     fun setObjectiveProgress(
-        playerRef: PlayerRef,
-        questId: String,
-        objectiveId: String,
-        current: Int,
-        notify: Boolean = true
+        playerRef: PlayerRef, questId: String, objectiveId: String, current: Int, notify: Boolean = true
     ): Boolean {
         val ref = playerRef.reference ?: return false
         val store = ref.store
