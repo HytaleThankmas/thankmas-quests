@@ -16,6 +16,7 @@ import dev.rm20.thankmasquests.quest.QuestObjective
 import dev.rm20.thankmasquests.quest.QuestRegistry
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 import dev.rm20.thankmasvault.npc.dialogue.*
+import dev.rm20.thankmasvault.npc.shop.shopKepper.ShopOpener
 import java.util.logging.Level
 
 object VaultDialogueIntegration {
@@ -132,12 +133,17 @@ object VaultDialogueIntegration {
             }
         }
 
-        val customTargetNpcLine = handleNpcSpoken(playerRef, npcRef)
-        if (!customTargetNpcLine.isNullOrBlank()) {
+        val spokenResult = handleNpcSpokenWithShop(playerRef, npcRef)
+        if (spokenResult != null) {
+            val (customTargetNpcLine, questShopId) = spokenResult
+            val speakChoices = mutableListOf<Choice>()
+            if (ShopOpener.hasAvailableItems(playerRef, npcRef, questShopId)) {
+                val action = if (!questShopId.isNullOrBlank()) "openShop:$questShopId" else "openShop"
+                speakChoices.add(Choice(title = "Open shop", action = action, icon = "Container"))
+            }
+            speakChoices.add(Choice(title = "Understood, thank you!", action = "close", icon = "Doors"))
             val speakNode = DialogueNode(
-                content = listOf(Content(subtitle = customTargetNpcLine)), choices = listOf(
-                    Choice(title = "Understood, thank you!", action = "close", icon = "Doors")
-                )
+                content = listOf(Content(subtitle = customTargetNpcLine)), choices = speakChoices
             )
             return Dialogue(
                 startNode = "quest_target_npc", nodes = mapOf("quest_target_npc" to speakNode)
@@ -269,15 +275,16 @@ object VaultDialogueIntegration {
 
     private fun matchesNpc(questNpcName: String?, effectiveNpcName: String): Boolean {
         if (questNpcName.isNullOrBlank()) return false
-        val q = questNpcName.trim().lowercase().replace("_", " ").replace("-", " ")
-        val a = effectiveNpcName.trim().lowercase().replace("_", " ").replace("-", " ")
+        val q = questNpcName.trim().lowercase().replace("_", " ").replace("-", " ").replace(Regex("\\s+"), " ")
+        val a = effectiveNpcName.trim().lowercase().replace("_", " ").replace("-", " ").replace(Regex("\\s+"), " ")
+        if (q.isEmpty() || a.isEmpty()) return false
+        if (a == q) return true
+
         val qCompact = q.replace(" ", "")
         val aCompact = a.replace(" ", "")
-        return a == q || a.contains(q) || q.contains(a) || (qCompact.isNotEmpty() && aCompact.isNotEmpty() && (aCompact == qCompact || aCompact.contains(
-            qCompact
-        ) || qCompact.contains(
-            aCompact
-        )))
+        if (qCompact.isNotEmpty() && aCompact == qCompact) return true
+
+        return Regex("(^|\\s)${Regex.escape(q)}(\\s|$)").containsMatchIn(a)
     }
 
     private fun handleTurnIn(
@@ -312,6 +319,14 @@ object VaultDialogueIntegration {
      * Returns custom NPC dialogue.
      */
     fun handleNpcSpoken(playerRef: PlayerRef, npcRef: Ref<EntityStore>, specificQuestId: String? = null): String? {
+        return handleNpcSpokenWithShop(playerRef, npcRef, specificQuestId)?.first
+    }
+
+    private fun handleNpcSpokenWithShop(
+        playerRef: PlayerRef,
+        npcRef: Ref<EntityStore>,
+        specificQuestId: String? = null
+    ): Pair<String, String?>? {
         val ref = playerRef.reference ?: return null
         val store = ref.store
         val comp = store.getComponent(ref, PlayerQuestComponent.componentType) ?: return null
@@ -338,7 +353,8 @@ object VaultDialogueIntegration {
                     if (npcMatches && locationMatches) {
                         QuestManager.advanceObjective(playerRef, quest.id, obj.id, 1)
                         if (!obj.npcDialogue.isNullOrBlank()) {
-                            return obj.npcDialogue
+                            val shopId = obj.shopId?.takeIf { it.isNotBlank() } ?: quest.shopId?.takeIf { it.isNotBlank() }
+                            return obj.npcDialogue to shopId
                         }
                     }
                 }
