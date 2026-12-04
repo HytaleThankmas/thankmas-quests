@@ -1,24 +1,26 @@
 Group #ObjectiveRow {
-  Anchor: (Top: 4);
+  Anchor: (Height: 26);
   LayoutMode: Left;
 
+  Group #CheckOff {
+    Anchor: (Top: 4, Width: 18, Height: 18);
+    Background: (TexturePath: "../ThankmasKit/check_off.png");
+  }
+
+  Group #CheckOn {
+    Anchor: (Top: 4, Width: 18, Height: 18);
+    Background: (TexturePath: "../ThankmasKit/check_on.png");
+    Visible: false;
+  }
+
   Label #ObjectiveStatus {
-    Anchor: (Width: 26);
-    Text: "[ ]";
-    Style: (
-      FontSize: 12,
-      TextColor: #D0D8E0,
-      RenderBold: true
-    );
+    Visible: false;
+    Text: "";
   }
 
   Label #ObjectiveText {
-    Anchor: (Left: 4, Width: 220);
-    Text: "Objective Description";
-    Style: (
-      FontSize: 12,
-      TextColor: #D0D8E0,
-      Wrap: true
-    );
+    Anchor: (Left: 10, Width: 272, Height: 26);
+    Text: "";
+    Style: (FontSize: 14, TextColor: #E9EEF5, VerticalAlignment: Center);
   }
 }

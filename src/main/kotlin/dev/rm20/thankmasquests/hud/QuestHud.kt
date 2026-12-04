@@ -4,6 +4,8 @@ import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.protocol.packets.interface_.CustomHud
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.entity.entities.player.hud.CustomUIHud
+import com.hypixel.hytale.server.core.ui.Anchor
+import com.hypixel.hytale.server.core.ui.Value
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
@@ -81,16 +83,25 @@ class QuestHud(
             val isComplete = progress.isObjectiveComplete(obj.id)
             val current = progress.getProgress(obj.id)
             val statusText = if (isComplete) "[X]" else "[ ]"
-            val color = if (isComplete) "#55FF55" else "#D0D8E0"
+            val color = if (isComplete) "#7FD08F" else "#E9EEF5"
             val countStr = if (obj.count > 1 || obj is dev.rm20.thankmasquests.quest.QuestObjective.GatherItem) " ($current/${obj.count})" else ""
 
             commandBuilder.set("$selector #ObjectiveStatus.Text", statusText)
             commandBuilder.set("$selector #ObjectiveStatus.Style.TextColor", color)
             commandBuilder.set("$selector #ObjectiveText.Text", "${obj.description}$countStr")
             commandBuilder.set("$selector #ObjectiveText.Style.TextColor", color)
+            commandBuilder.set("$selector #CheckOn.Visible", isComplete)
+            commandBuilder.set("$selector #CheckOff.Visible", !isComplete)
         }
 
         val allDone = progress.isAllObjectivesComplete(quest)
+        val height = 32 + 16 + 30 + 8 + 8 + quest.objectives.size * 26 + (if (allDone) 30 else 0)
+        commandBuilder.setObject("#QuestHudContainer.Anchor", Anchor().apply {
+            setRight(Value.of(20))
+            setTop(Value.of(70))
+            setWidth(Value.of(340))
+            setHeight(Value.of(height))
+        })
         if (allDone) {
             val turnInTarget = quest.getEffectiveTurnInNpc()
             commandBuilder.set("#QuestStatus.Visible", true)

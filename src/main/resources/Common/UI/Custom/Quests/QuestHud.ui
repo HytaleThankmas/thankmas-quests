@@ -1,46 +1,35 @@
+Group #QuestHudContainer {
+  Anchor: (Right: 20, Top: 70, Width: 340, Height: 120);
+  LayoutMode: Top;
+  Background: PatchStyle(TexturePath: "../ThankmasKit/panel_dialog.png", Border: 30);
+  Padding: (Top: 16, Bottom: 16, Left: 20, Right: 20);
 
-  Group #QuestHudContainer {
-    Anchor: (Right: 20, Top: 70,Width: 280, Height: 120);
-    LayoutMode: Top;
-    Background: #101622(0.85);
-    Padding: (Top: 10, Bottom: 10, Left: 14, Right: 14);
-
-    Label #QuestHeader {
-      Text: "ACTIVE QUEST";
-      Style: (
-        FontSize: 11,
-        TextColor: #FFCC00,
-        RenderBold: true,
-        LetterSpacing: 1.2
-      );
-    }
-
-    Label #QuestTitle {
-      Anchor: (Top: 4);
-      Text: "Quest Title";
-      Style: (
-        FontSize: 15,
-        TextColor: #FFFFFF,
-        RenderBold: true,
-        Wrap: true
-      );
-    }
-
-    Group #ObjectiveList {
-      Anchor: (Top: 4);
-      LayoutMode: Top;
-    }
-
-    Label #QuestStatus {
-      Anchor: (Top: 8);
-      Text: "";
-      Visible: false;
-      Style: (
-        FontSize: 12,
-        TextColor: #55FF55,
-        RenderBold: true,
-        Wrap: true
-      );
-    }
+  Label #QuestHeader {
+    Anchor: (Height: 16);
+    Text: "ACTIVE QUEST";
+    Style: (FontSize: 12, TextColor: #F5C04A, RenderBold: true, LetterSpacing: 2, VerticalAlignment: Center);
   }
 
+  Label #QuestTitle {
+    Anchor: (Top: 4, Height: 26);
+    Text: "";
+    Style: (FontSize: 19, TextColor: #FFFFFF, RenderBold: true, VerticalAlignment: Center);
+  }
+
+  Group #Rule {
+    Anchor: (Top: 6, Height: 2);
+    Background: #F0A93A(0.45);
+  }
+
+  Group #ObjectiveList {
+    Anchor: (Top: 8);
+    LayoutMode: Top;
+  }
+
+  Label #QuestStatus {
+    Anchor: (Top: 8, Height: 22);
+    Text: "";
+    Visible: false;
+    Style: (FontSize: 14, TextColor: #FFE08A, RenderBold: true, VerticalAlignment: Center);
+  }
+}
