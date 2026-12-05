@@ -1,0 +1,173 @@
+SceneBlur {}
+
+Group #Root {
+  Anchor: (Full: 0);
+  Background: (Color: #05080D80);
+  LayoutMode: CenterMiddle;
+
+  Group #Stage {
+    Anchor: (Width: 1920, Height: 1080);
+
+    Group #Frame {
+      Anchor: (Top: 90, Left: 195, Width: 1530, Height: 900);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/panel_frame_green.png", Border: 60);
+      Group #Badge {
+        Anchor: (Top: 45, Left: 54, Width: 66, Height: 66);
+        Background: (TexturePath: "../ThankmasKit/icon_kweebec.png");
+      }
+      Group #Title {
+        Anchor: (Top: 46, Left: 135, Width: 234, Height: 68);
+        Background: (TexturePath: "../ThankmasKit/title_quests.png");
+      }
+      TextButton #Tab0 {
+        Anchor: (Top: 51, Left: 495, Width: 210, Height: 66);
+        Style: TextButtonStyle(
+          Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))
+        );
+        Text: "Active";
+      }
+      Group #Tab0On {
+        Anchor: (Top: 51, Left: 495, Width: 210, Height: 66);
+        Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30);
+        Label #Tab0OnText {
+          Anchor: (Full: 0);
+          Style: (FontSize: 22, TextColor: #F5C04A, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Text: "Active";
+        }
+      }
+      TextButton #Tab1 {
+        Anchor: (Top: 51, Left: 720, Width: 210, Height: 66);
+        Style: TextButtonStyle(
+          Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))
+        );
+        Text: "Available";
+      }
+      Group #Tab1On {
+        Anchor: (Top: 51, Left: 720, Width: 210, Height: 66);
+        Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30);
+        Visible: false;
+        Label #Tab1OnText {
+          Anchor: (Full: 0);
+          Style: (FontSize: 22, TextColor: #F5C04A, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Text: "Available";
+        }
+      }
+      TextButton #Tab2 {
+        Anchor: (Top: 51, Left: 945, Width: 210, Height: 66);
+        Style: TextButtonStyle(
+          Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))
+        );
+        Text: "Completed";
+      }
+      Group #Tab2On {
+        Anchor: (Top: 51, Left: 945, Width: 210, Height: 66);
+        Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30);
+        Visible: false;
+        Label #Tab2OnText {
+          Anchor: (Full: 0);
+          Style: (FontSize: 22, TextColor: #F5C04A, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Text: "Completed";
+        }
+      }
+      Button #Close {
+        Anchor: (Top: 54, Left: 1398, Width: 60, Height: 60);
+        Style: ButtonStyle(
+        Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_default.png", Border: 20)),
+        Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20)),
+        Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20))
+      );
+        Group #CloseIcon {
+          Anchor: (Top: 15, Left: 15, Width: 30, Height: 30);
+          Background: (TexturePath: "../ThankmasKit/icon_close.png");
+        }
+      }
+      Group #Rule {
+        Anchor: (Top: 120, Left: 54, Width: 1422, Height: 33);
+        Background: (TexturePath: "../ThankmasKit/divider_orange_1422.png");
+      }
+      Group #QuestListContainer {
+        Anchor: (Top: 183, Left: 54, Width: 510, Height: 654);
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: ScrollbarStyle(Spacing: 6, Size: 6, Background: (TexturePath: "../ThankmasKit/bar_track_s.png", Border: 3), Handle: (TexturePath: "../ThankmasKit/bar_fill_flat.png", Border: 3));
+        Group #QuestList {
+          LayoutMode: Top;
+        }
+      }
+      Label #Empty {
+        Anchor: (Top: 183, Left: 54, Width: 1422, Height: 654);
+        Style: (FontSize: 24, TextColor: #9FB0C4, Wrap: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+        Visible: false;
+      }
+      Group #Detail {
+        Anchor: (Top: 183, Left: 579, Width: 897, Height: 654);
+        Background: PatchStyle(TexturePath: "../ThankmasKit/panel_inset.png", Border: 30);
+        Label #DetailTitle {
+          Anchor: (Top: 22, Left: 36, Width: 820, Height: 56);
+          Style: (FontSize: 38, TextColor: #F0A93A, RenderBold: true, HorizontalAlignment: Start, VerticalAlignment: Center);
+          Text: "";
+        }
+        Label #DetailFrom {
+          Anchor: (Top: 78, Left: 36, Width: 820, Height: 30);
+          Style: (FontSize: 20, TextColor: #9FB0C4, HorizontalAlignment: Start, VerticalAlignment: Center);
+          Text: "";
+        }
+        Group #DetailRule {
+          Anchor: (Top: 104, Left: 36, Width: 825, Height: 33);
+          Background: (TexturePath: "../ThankmasKit/divider_orange_825.png");
+        }
+        Label #DetailDesc {
+          Anchor: (Top: 146, Left: 36, Width: 825, Height: 70);
+          Style: (FontSize: 22, TextColor: #E9EEF5, Wrap: true, HorizontalAlignment: Start, VerticalAlignment: Start);
+          Text: "";
+        }
+        Label #ObjTitle {
+          Anchor: (Top: 226, Left: 36, Width: 400, Height: 28);
+          Style: (FontSize: 17, TextColor: #F5C04A, RenderBold: true, LetterSpacing: 3, HorizontalAlignment: Start, VerticalAlignment: Center);
+          Text: "OBJECTIVES";
+        }
+        Group #ObjectivesContainer {
+          Anchor: (Top: 264, Left: 36, Width: 840, Height: 176);
+          LayoutMode: TopScrolling;
+          ScrollbarStyle: ScrollbarStyle(Spacing: 6, Size: 6, Background: (TexturePath: "../ThankmasKit/bar_track_s.png", Border: 3), Handle: (TexturePath: "../ThankmasKit/bar_fill_flat.png", Border: 3));
+          Group #Objectives {
+            LayoutMode: Top;
+          }
+        }
+        Label #RewardTitle {
+          Anchor: (Top: 450, Left: 36, Width: 400, Height: 28);
+          Style: (FontSize: 17, TextColor: #F5C04A, RenderBold: true, LetterSpacing: 3, HorizontalAlignment: Start, VerticalAlignment: Center);
+          Text: "REWARDS";
+        }
+        Group #Rewards {
+          Anchor: (Top: 486, Left: 36, Width: 540, Height: 140);
+          LayoutMode: Left;
+        }
+        TextButton #Track {
+          Anchor: (Top: 486, Left: 597, Width: 264, Height: 69);
+          Style: TextButtonStyle(
+            Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_pressed.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center))
+          );
+          Text: "TRACK";
+        }
+        TextButton #Abandon {
+          Anchor: (Top: 567, Left: 597, Width: 264, Height: 63);
+          Style: TextButtonStyle(
+            Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_default.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_hover.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_pressed.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center))
+          );
+          Text: "ABANDON";
+        }
+      }
+    }
+  }
+}

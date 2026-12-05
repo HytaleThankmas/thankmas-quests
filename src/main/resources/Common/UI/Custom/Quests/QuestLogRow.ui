@@ -1,0 +1,79 @@
+$C = "../Common.ui";
+
+Group {
+  Anchor: (Width: 495, Height: 126);
+
+  Button #RowButton {
+    Anchor: (Top: 0, Left: 0, Width: 495, Height: 111);
+    Style: ButtonStyle(
+      Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/row_default.png", Border: 30)),
+      Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/row_hover.png", Border: 30)),
+      Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/row_hover.png", Border: 30)),
+      Sounds: $C.@ButtonSounds,
+    );
+
+    Group #Selected {
+      Anchor: (Top: 0, Left: 0, Width: 495, Height: 111);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/row_selected.png", Border: 36);
+      Visible: false;
+    }
+    Group #IconStar {
+      Anchor: (Top: 24, Left: 24, Width: 54, Height: 54);
+      Background: (TexturePath: "../ThankmasKit/icon_star_gold.png");
+    }
+    Group #IconTree {
+      Anchor: (Top: 24, Left: 24, Width: 54, Height: 54);
+      Background: (TexturePath: "../ThankmasKit/icon_tree_star.png");
+      Visible: false;
+    }
+    Group #IconGift {
+      Anchor: (Top: 24, Left: 24, Width: 54, Height: 54);
+      Background: (TexturePath: "../ThankmasKit/icon_gift.png");
+      Visible: false;
+    }
+    Group #IconSparkle {
+      Anchor: (Top: 24, Left: 24, Width: 54, Height: 54);
+      Background: (TexturePath: "../ThankmasKit/icon_sparkle.png");
+      Visible: false;
+    }
+    Label #Name {
+      Anchor: (Top: 14, Left: 96, Width: 280, Height: 36);
+      Style: (FontSize: 23, TextColor: #FFFFFF, RenderBold: true, HorizontalAlignment: Start, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Sub {
+      Anchor: (Top: 48, Left: 96, Width: 375, Height: 28);
+      Style: (FontSize: 18, TextColor: #9FB0C4, HorizontalAlignment: Start, VerticalAlignment: Center);
+      Text: "";
+    }
+    Group #BarTrack {
+      Anchor: (Top: 80, Left: 96, Width: 375, Height: 24);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/bar_track_s.png", Border: 6);
+      ProgressBar #Bar {
+        Anchor: (Full: 4);
+        BarTexturePath: "../ThankmasKit/bar_fill_flat.png";
+        Value: 0;
+      }
+    }
+    Group #ReadyBadge {
+      Anchor: (Top: 16, Left: 381, Width: 90, Height: 33);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/badge_green.png", Border: 16);
+      Visible: false;
+      Label {
+        Anchor: (Top: 0, Left: 0, Width: 90, Height: 33);
+        Style: (FontSize: 15, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "READY";
+      }
+    }
+    Group #LockedBadge {
+      Anchor: (Top: 16, Left: 381, Width: 90, Height: 33);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/badge_steel.png", Border: 16);
+      Visible: false;
+      Label {
+        Anchor: (Top: 0, Left: 0, Width: 90, Height: 33);
+        Style: (FontSize: 15, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "LOCKED";
+      }
+    }
+  }
+}
