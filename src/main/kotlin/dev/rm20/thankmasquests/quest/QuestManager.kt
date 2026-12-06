@@ -13,6 +13,7 @@ import dev.rm20.thankmasquests.player.ActiveQuestProgress
 import dev.rm20.thankmasquests.player.PlayerQuestComponent
 import dev.rm20.thankmasquests.utils.QuestNotifier
 import dev.rm20.thankmasvault.economy.EconomyAPI
+import dev.rm20.thankmasvault.weapon.WeaponLoadoutService
 
 data class QuestPrerequisiteInfo(
     val questId: String, val title: String
@@ -214,6 +215,7 @@ object QuestManager {
         val comp = ensureQuestComponent(ref, store)
         val updated = comp.setTrackedQuest(questId)
         if (updated) {
+            QuestHud.clearTemporaryOverride(playerRef.uuid)
             QuestHud.updateForPlayer(ref)
         }
         return updated
@@ -258,6 +260,16 @@ object QuestManager {
             }
         }
 
+        if (quest.objectives.any { it is QuestObjective.KillEntity }) {
+            val existingKillQuest = getActiveKillQuest(comp)
+            if (existingKillQuest != null) {
+                playerRef.sendMessage(
+                    Message.raw("Finish ${existingKillQuest.title} first!").color("#FF5555")
+                )
+                return false
+            }
+        }
+
         if (!quest.repeatable && comp.hasCompletedQuest(quest.id)) {
             playerRef.sendMessage(
                 Message.raw("You have already completed '${quest.title}'!").color("#FF5555")
@@ -284,6 +296,13 @@ object QuestManager {
         return started
     }
 
+    fun getActiveKillQuest(comp: PlayerQuestComponent): Quest? {
+        return comp.getActiveQuestEntries().firstNotNullOfOrNull { (activeId, _) ->
+            val activeQuest = QuestRegistry.getQuest(activeId) ?: return@firstNotNullOfOrNull null
+            if (activeQuest.objectives.any { it is QuestObjective.KillEntity }) activeQuest else null
+        }
+    }
+
     /**
      * Abandons an active quest.
      *
@@ -299,7 +318,11 @@ object QuestManager {
 
         val removed = comp.abandonQuest(questId)
         if (removed) {
+            QuestHud.clearTemporaryOverride(playerRef.uuid)
             QuestKillSpawner.despawnForPlayer(store, playerRef.uuid.toString(), questId)
+            if (getActiveKillQuest(comp) == null) {
+                WeaponLoadoutService.syncPlayerWeapon(ref, store, shouldHaveWeapon = false)
+            }
             val title = quest?.title ?: questId
             playerRef.sendMessage(
                 Message.raw("You abandoned the quest '$title'.").color("#FFAA00")
@@ -360,6 +383,7 @@ object QuestManager {
         val completed = active.updateProgress(objective.id, current, objective.count)
 
         if (completed) {
+            QuestHud.onObjectiveUpdated(ref, quest.id, objective.id)
             if (active.isAllObjectivesComplete(quest)) {
                 if (quest.autoCompleteOnFinish) {
                     completeQuest(playerRef, quest.id)
@@ -370,7 +394,7 @@ object QuestManager {
                 QuestNotifier.notifyObjectiveCompleted(playerRef, quest, objective)
             }
         } else {
-            //QuestNotifier.notifyObjectiveUpdated(playerRef, quest, objective, current, objective.count)
+            QuestHud.onObjectiveUpdated(ref, quest.id, objective.id)
         }
 
         return true
@@ -407,10 +431,9 @@ object QuestManager {
         }
 
         if (completed && !wasComplete) {
+            QuestHud.onObjectiveUpdated(ref, quest.id, objective.id)
             if (notify) {
                 QuestNotifier.notifyObjectiveCompleted(playerRef, quest, objective)
-            } else {
-                QuestHud.updateForPlayer(ref)
             }
             if (active.isAllObjectivesComplete(quest)) {
                 if (quest.autoCompleteOnFinish) {
@@ -420,11 +443,7 @@ object QuestManager {
                 }
             }
         } else if (clamped > previous) {
-            if (notify) {
-                //QuestNotifier.notifyObjectiveUpdated(playerRef, quest, objective, clamped, objective.count)
-            } else {
-                QuestHud.updateForPlayer(ref)
-            }
+            QuestHud.onObjectiveUpdated(ref, quest.id, objective.id)
         } else {
             QuestHud.updateForPlayer(ref)
         }

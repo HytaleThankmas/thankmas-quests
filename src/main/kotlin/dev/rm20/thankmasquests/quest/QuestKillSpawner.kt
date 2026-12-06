@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.math.vector.Rotation3f
 import com.hypixel.hytale.server.core.asset.type.attitude.Attitude
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
@@ -39,15 +40,24 @@ object QuestKillSpawner {
         Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
 
     private val playerSessions = ConcurrentHashMap<String, String>()
+    private val spawnedObjectives = ConcurrentHashMap.newKeySet<String>()
+
+    private fun objectiveKey(sessionId: String, questId: String, objectiveId: String): String {
+        return "$sessionId:${questId.lowercase()}:${objectiveId.lowercase()}"
+    }
 
     fun startSession(ownerUuid: String): String {
+        playerSessions[ownerUuid]?.let { oldSession ->
+            spawnedObjectives.removeIf { it.startsWith("$oldSession:") }
+        }
         val sessionId = UUID.randomUUID().toString()
         playerSessions[ownerUuid] = sessionId
         return sessionId
     }
 
     fun endSession(ownerUuid: String) {
-        playerSessions.remove(ownerUuid)
+        val oldSession = playerSessions.remove(ownerUuid) ?: return
+        spawnedObjectives.removeIf { it.startsWith("$oldSession:") }
     }
 
     fun getActiveSession(ownerUuid: String): String? = playerSessions[ownerUuid]
@@ -145,6 +155,7 @@ object QuestKillSpawner {
                         }
                     )
                 }
+                spawnedObjectives.add(objectiveKey(sessionId, quest.id, obj.id))
             }
         }
 
@@ -156,6 +167,15 @@ object QuestKillSpawner {
     }
 
     fun despawnForPlayer(store: Store<EntityStore>, ownerUuid: String, questId: String? = null) {
+        val activeSession = playerSessions[ownerUuid]
+        if (activeSession != null) {
+            if (questId == null) {
+                spawnedObjectives.removeIf { it.startsWith("$activeSession:") }
+            } else {
+                val prefix = "$activeSession:${questId.lowercase()}:"
+                spawnedObjectives.removeIf { it.startsWith(prefix) }
+            }
+        }
         val world = store.externalData.world
         val task = Runnable {
             val toRemove = mutableListOf<Ref<EntityStore>>()
@@ -187,6 +207,27 @@ object QuestKillSpawner {
         }
     }
 
+    fun reconcileSpawnedForObjective(
+        store: Store<EntityStore>,
+        playerRef: PlayerRef,
+        quest: Quest,
+        obj: QuestObjective.KillEntity,
+        progress: ActiveQuestProgress
+    ) {
+        val ownerUuid = playerRef.uuid.toString()
+        val sessionId = playerSessions[ownerUuid] ?: return
+        if (!spawnedObjectives.contains(objectiveKey(sessionId, quest.id, obj.id))) return
+
+        val remaining = obj.count - progress.getProgress(obj.id)
+        if (remaining <= 0) return
+
+        val alive = countSpawnedForObjective(store, ownerUuid, quest.id, obj.id, sessionId)
+        val missing = remaining - alive
+        if (missing > 0) {
+            QuestManager.advanceObjective(playerRef, quest.id, obj.id, missing)
+        }
+    }
+
     private fun countSpawnedForObjective(
         store: Store<EntityStore>,
         ownerUuid: String,
@@ -197,6 +238,7 @@ object QuestKillSpawner {
         var count = 0
         store.forEachChunk(Query.and(QuestSpawnedNpcComponent.componentType), BiConsumer { chunk, _ ->
             for (i in 0 until chunk.size()) {
+                if (chunk.getComponent(i, DeathComponent.getComponentType()) != null) continue
                 val comp = chunk.getComponent(i, QuestSpawnedNpcComponent.componentType) ?: continue
                 if (comp.ownerUuid == ownerUuid &&
                     comp.sessionId == sessionId &&

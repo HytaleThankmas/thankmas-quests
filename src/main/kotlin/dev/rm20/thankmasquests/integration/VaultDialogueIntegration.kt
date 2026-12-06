@@ -213,28 +213,43 @@ object VaultDialogueIntegration {
                     )
                 )
 
-                nodes[offerNodeId] = DialogueNode(
-                    content = listOf(Content(subtitle = offerText)), choices = listOf(
-                        Choice(
-                            title = "Accept Quest",
-                            action = "startQuest:${questToOffer.id}",
-                            next = acceptedNodeId,
-                            icon = "Speach"
-                        ), Choice(
-                            title = "Not right now", next = startNodeId, icon = "Doors"
-                        )
-                    )
-                )
+                val blockingKillQuest = if (questToOffer.objectives.any { it is QuestObjective.KillEntity }) {
+                    QuestManager.getActiveKillQuest(comp)
+                } else {
+                    null
+                }
 
-                nodes[acceptedNodeId] = DialogueNode(
-                    content = listOf(
-                        Content(
-                            subtitle = "Splendid! Track your objectives in the top right HUD. Return to me when you're done!"
+                if (blockingKillQuest != null) {
+                    nodes[offerNodeId] = DialogueNode(
+                        content = listOf(Content(subtitle = "Finish ${blockingKillQuest.title} first!")),
+                        choices = listOf(
+                            Choice(title = "Understood", next = startNodeId, icon = "Doors")
                         )
-                    ), choices = listOf(
-                        Choice(title = "On my way!", action = "close", icon = "Doors")
                     )
-                )
+                } else {
+                    nodes[offerNodeId] = DialogueNode(
+                        content = listOf(Content(subtitle = offerText)), choices = listOf(
+                            Choice(
+                                title = "Accept Quest",
+                                action = "startQuest:${questToOffer.id}",
+                                next = acceptedNodeId,
+                                icon = "Speach"
+                            ), Choice(
+                                title = "Not right now", next = startNodeId, icon = "Doors"
+                            )
+                        )
+                    )
+
+                    nodes[acceptedNodeId] = DialogueNode(
+                        content = listOf(
+                            Content(
+                                subtitle = "Splendid! Track your objectives in the top right HUD. Return to me when you're done!"
+                            )
+                        ), choices = listOf(
+                            Choice(title = "On my way!", action = "close", icon = "Doors")
+                        )
+                    )
+                }
                 modified = true
             }
         }

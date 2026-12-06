@@ -91,6 +91,15 @@ object AnglersAlmanacIntegration {
         if (volume.equals("Fishing_IceFishing", ignoreCase = true)) {
             return "Ice Ring"
         }
+        if (volume.equals("Fishing_CrystalPond", ignoreCase = true)) {
+            return "Gaia's Pond"
+        }
+        if (volume.equals("Fishing_Goblin", ignoreCase = true)) {
+            return "Sewers"
+        }
+        if (volume.equals("Fishing_Village", ignoreCase = true)) {
+            return "Canal"
+        }
         val stripped = volume.removePrefix("Fishing_").removePrefix("fishing_")
         return stripped
             .replace('_', ' ')

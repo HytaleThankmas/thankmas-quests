@@ -21,6 +21,6 @@ Group #ObjectiveRow {
   Label #ObjectiveText {
     Anchor: (Left: 10, Width: 272, Height: 26);
     Text: "";
-    Style: (FontSize: 14, TextColor: #E9EEF5, VerticalAlignment: Center);
+    Style: (FontSize: 14, TextColor: #E9EEF5, Wrap: true, VerticalAlignment: Center);
   }
 }

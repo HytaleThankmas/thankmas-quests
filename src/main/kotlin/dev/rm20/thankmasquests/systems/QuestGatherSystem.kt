@@ -47,7 +47,7 @@ class QuestGatherSystem : TickingSystem<EntityStore>() {
 
                 for ((questId, progress) in questComp.getActiveQuestEntries()) {
                     val quest = QuestRegistry.getQuest(questId) ?: continue
-                    var hudNeedsUpdate = false
+                    val updatedObjectiveIds = mutableListOf<String>()
 
                     for (obj in quest.objectives) {
                         if (obj is QuestObjective.GatherItem) {
@@ -61,7 +61,7 @@ class QuestGatherSystem : TickingSystem<EntityStore>() {
 
                             if (displayedCount != oldCount || wasCompleted != isCompleted) {
                                 progress.setObjectiveProgress(obj.id, displayedCount, obj.count)
-                                hudNeedsUpdate = true
+                                updatedObjectiveIds.add(obj.id)
 
                                 if (!wasCompleted && isCompleted) {
                                     QuestNotifier.notifyObjectiveCompleted(playerRef, quest, obj)
@@ -77,8 +77,8 @@ class QuestGatherSystem : TickingSystem<EntityStore>() {
                         }
                     }
 
-                    if (hudNeedsUpdate) {
-                        QuestHud.updateForPlayer(ref)
+                    for (objId in updatedObjectiveIds) {
+                        QuestHud.onObjectiveUpdated(ref, quest.id, objId)
                     }
                 }
             }

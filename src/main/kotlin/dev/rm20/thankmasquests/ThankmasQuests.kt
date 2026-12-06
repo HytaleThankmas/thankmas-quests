@@ -105,6 +105,7 @@ class ThankmasQuests(init: JavaPluginInit) : JavaPlugin(init) {
                 val uuid = pRef.uuid.toString()
                 QuestKillSpawner.endSession(uuid)
                 QuestNpcVisibilitySystem.evictCachedUuid(pRef.uuid)
+                QuestHud.clearTimer(pRef.uuid)
 
                 val ref = pRef.reference
                 if (ref != null && ref.isValid) {
