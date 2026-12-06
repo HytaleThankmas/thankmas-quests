@@ -42,7 +42,7 @@ object QuestGatherHelper {
                     val capacity = container.capacity.toInt()
                     for (i in 0 until capacity) {
                         val stack = container.getItemStack(i.toShort())
-                        if (stack != null && !stack.isEmpty && stack.itemId.equals(itemId, ignoreCase = true)) {
+                        if (stack != null && !stack.isEmpty && matchesItemId(stack.itemId, itemId)) {
                             total += stack.quantity
                         }
                     }
@@ -58,7 +58,7 @@ object QuestGatherHelper {
             val capacity = container.capacity.toInt()
             for (i in 0 until capacity) {
                 val stack = container.getItemStack(i.toShort())
-                if (stack != null && !stack.isEmpty && stack.itemId.equals(itemId, ignoreCase = true)) {
+                if (stack != null && !stack.isEmpty && matchesItemId(stack.itemId, itemId)) {
                     total += stack.quantity
                 }
             }
@@ -121,7 +121,7 @@ object QuestGatherHelper {
                         if (remaining <= 0) break
                         val slot = i.toShort()
                         val stack = container.getItemStack(slot)
-                        if (stack != null && !stack.isEmpty && stack.itemId.equals(itemId, ignoreCase = true)) {
+                        if (stack != null && !stack.isEmpty && matchesItemId(stack.itemId, itemId)) {
                             val toTake = minOf(remaining, stack.quantity)
                             val newQty = stack.quantity - toTake
                             remaining -= toTake
@@ -147,7 +147,7 @@ object QuestGatherHelper {
                     if (remaining <= 0) break
                     val slot = i.toShort()
                     val stack = container.getItemStack(slot)
-                    if (stack != null && !stack.isEmpty && stack.itemId.equals(itemId, ignoreCase = true)) {
+                    if (stack != null && !stack.isEmpty && matchesItemId(stack.itemId, itemId)) {
                         val toTake = minOf(remaining, stack.quantity)
                         val newQty = stack.quantity - toTake
                         remaining -= toTake
@@ -163,5 +163,31 @@ object QuestGatherHelper {
         }
 
         return remaining == 0
+    }
+
+    private const val FISH_PREFIX = "Fish_"
+    private const val STATE_MARKER = "_State_"
+
+    internal fun matchesItemId(stackItemId: String, targetItemId: String): Boolean {
+        if (stackItemId.equals(targetItemId, ignoreCase = true)) return true
+
+        val normalizedTarget = targetItemId.trim().removePrefix("*")
+        val normalizedStack = stackItemId.trim().removePrefix("*")
+        if (!normalizedTarget.startsWith(FISH_PREFIX, ignoreCase = true)) {
+            return false
+        }
+        if (normalizedStack.equals(normalizedTarget, ignoreCase = true)) return true
+
+        if (normalizedTarget.indexOf(STATE_MARKER, ignoreCase = true) == -1) {
+            val stackBase = stripStateSuffix(normalizedStack)
+            if (stackBase.equals(normalizedTarget, ignoreCase = true)) return true
+        }
+
+        return false
+    }
+
+    private fun stripStateSuffix(itemId: String): String {
+        val stateIdx = itemId.indexOf(STATE_MARKER, ignoreCase = true)
+        return if (stateIdx != -1) itemId.substring(0, stateIdx) else itemId
     }
 }

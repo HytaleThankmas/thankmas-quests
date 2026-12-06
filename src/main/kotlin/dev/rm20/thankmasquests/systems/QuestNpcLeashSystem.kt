@@ -26,6 +26,7 @@ class QuestNpcLeashSystem : EntityTickingSystem<EntityStore>() {
     companion object {
         private const val CHECK_INTERVAL_TICKS = 15
         private const val PLAYER_KEEP_ALIVE_DISTANCE_SQ = 25.0 * 25.0
+        private const val UNSPAWN_AREA_BUFFER = QuestLocationSystem.NEAR_AREA_BUFFER + 10.0
         private const val RADIUS_DISTANCE = 5.0
     }
 
@@ -59,6 +60,43 @@ class QuestNpcLeashSystem : EntityTickingSystem<EntityStore>() {
         val transform = archetypeChunk.getComponent(index, transformType) ?: return
         val pos = transform.position
 
+        val ownerUuid = try {
+            UUID.fromString(comp.ownerUuid)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        val ownerRef = ownerUuid?.let { Universe.get().getPlayer(it)?.reference }
+        val ownerPos = if (ownerRef != null && ownerRef.isValid && ownerRef.store === store) {
+            store.getComponent(ownerRef, transformType)?.position
+        } else {
+            null
+        }
+
+        if (ownerPos == null) {
+            QuestKillSpawner.markObjectiveUnspawned(comp.sessionId, comp.questId, comp.objectiveId)
+            QuestNpcVisibilitySystem.untrackNpc(entityRef)
+            commandBuffer.removeEntity(entityRef, RemoveReason.REMOVE)
+            return
+        }
+
+        val pdx = pos.x - ownerPos.x
+        val pdy = pos.y - ownerPos.y
+        val pdz = pos.z - ownerPos.z
+        if (pdx * pdx + pdy * pdy + pdz * pdz <= PLAYER_KEEP_ALIVE_DISTANCE_SQ) {
+            return
+        }
+
+        val unspawnRadius = comp.radius.coerceAtLeast(0.0) + UNSPAWN_AREA_BUFFER
+        val odx = ownerPos.x - comp.centerX
+        val ody = ownerPos.y - comp.centerY
+        val odz = ownerPos.z - comp.centerZ
+        if (odx * odx + ody * ody + odz * odz > unspawnRadius * unspawnRadius) {
+            QuestKillSpawner.markObjectiveUnspawned(comp.sessionId, comp.questId, comp.objectiveId)
+            QuestNpcVisibilitySystem.untrackNpc(entityRef)
+            commandBuffer.removeEntity(entityRef, RemoveReason.REMOVE)
+            return
+        }
+
         val maxDist = comp.radius.coerceAtLeast(1.0) * RADIUS_DISTANCE
         val dx = pos.x - comp.centerX
         val dy = pos.y - comp.centerY
@@ -66,24 +104,6 @@ class QuestNpcLeashSystem : EntityTickingSystem<EntityStore>() {
         val distSq = dx * dx + dy * dy + dz * dz
 
         if (distSq > maxDist * maxDist) {
-            val ownerUuid = try {
-                UUID.fromString(comp.ownerUuid)
-            } catch (_: IllegalArgumentException) {
-                null
-            }
-            val ownerRef = ownerUuid?.let { Universe.get().getPlayer(it)?.reference }
-            if (ownerRef != null && ownerRef.isValid && ownerRef.store === store) {
-                val ownerPos = store.getComponent(ownerRef, transformType)?.position
-                if (ownerPos != null) {
-                    val pdx = pos.x - ownerPos.x
-                    val pdy = pos.y - ownerPos.y
-                    val pdz = pos.z - ownerPos.z
-                    if (pdx * pdx + pdy * pdy + pdz * pdz <= PLAYER_KEEP_ALIVE_DISTANCE_SQ) {
-                        return
-                    }
-                }
-            }
-
             commandBuffer.putComponent(
                 entityRef,
                 Teleport.getComponentType(),

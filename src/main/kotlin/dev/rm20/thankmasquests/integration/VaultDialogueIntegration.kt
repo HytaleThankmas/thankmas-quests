@@ -121,9 +121,10 @@ object VaultDialogueIntegration {
                     if (quest.rewards.items.isNotEmpty()) append(" (+${quest.rewards.items.size} Items)")
                 }
 
-                val claimNode = DialogueNode(
-                    content = listOf(Content(subtitle = "$thanksText$rewardSummary")), choices = listOf(
-                        Choice(title = "Glad I could help!", action = "close", icon = "Doors")
+                val claimNode = makeNode(
+                    content = listOf(makeContent(subtitle = "$thanksText$rewardSummary")),
+                    choices = listOf(
+                        makeChoice(title = "Glad I could help!", action = "close", icon = "Doors")
                     )
                 )
 
@@ -139,11 +140,11 @@ object VaultDialogueIntegration {
             val speakChoices = mutableListOf<Choice>()
             if (ShopOpener.hasAvailableItems(playerRef, npcRef, questShopId)) {
                 val action = if (!questShopId.isNullOrBlank()) "openShop:$questShopId" else "openShop"
-                speakChoices.add(Choice(title = "Open shop", action = action, icon = "Container"))
+                speakChoices.add(makeChoice(title = "Open shop", action = action, icon = "Container"))
             }
-            speakChoices.add(Choice(title = "Understood, thank you!", action = "close", icon = "Doors"))
-            val speakNode = DialogueNode(
-                content = listOf(Content(subtitle = customTargetNpcLine)), choices = speakChoices
+            speakChoices.add(makeChoice(title = "Understood, thank you!", action = "close", icon = "Doors"))
+            val speakNode = makeNode(
+                content = listOf(makeContent(subtitle = customTargetNpcLine)), choices = speakChoices
             )
             return Dialogue(
                 startNode = "quest_target_npc", nodes = mapOf("quest_target_npc" to speakNode)
@@ -152,8 +153,8 @@ object VaultDialogueIntegration {
 
         val nodes = HashMap(originalDialogue.nodes)
         val startNodeId = originalDialogue.startNode.ifBlank { "start" }
-        val startNode = nodes[startNodeId] ?: DialogueNode(
-            content = listOf(Content(subtitle = "Greetings, adventurer!")), choices = emptyList()
+        val startNode = nodes[startNodeId] ?: makeNode(
+            content = listOf(makeContent(subtitle = "Greetings, adventurer!")), choices = emptyList()
         )
 
         val newChoices = ArrayList(startNode.choices)
@@ -182,7 +183,7 @@ object VaultDialogueIntegration {
         for (quest in activeQuestsForNpc) {
             val progressNodeId = "quest_progress_${quest.id}"
             newChoices.add(
-                0, Choice(
+                0, makeChoice(
                     title = "[In Progress] ${quest.title}", next = progressNodeId, icon = "Question"
                 )
             )
@@ -190,9 +191,9 @@ object VaultDialogueIntegration {
             val inProgressText = quest.inProgressDialogue?.ifBlank { null }
                 ?: "How is '${quest.title}' coming along? Check your quest tracker on the top right for your remaining tasks!"
 
-            nodes[progressNodeId] = DialogueNode(
-                content = listOf(Content(subtitle = inProgressText)), choices = listOf(
-                    Choice(title = "I'm still working on it.", next = startNodeId, icon = "Doors")
+            nodes[progressNodeId] = makeNode(
+                content = listOf(makeContent(subtitle = inProgressText)), choices = listOf(
+                    makeChoice(title = "I'm still working on it.", next = startNodeId, icon = "Doors")
                 )
             )
             modified = true
@@ -208,7 +209,7 @@ object VaultDialogueIntegration {
                     ?: questToOffer.description.ifBlank { "I have a task for you: ${questToOffer.title}. Would you like to accept it?" }
 
                 newChoices.add(
-                    0, Choice(
+                    0, makeChoice(
                         title = "[Quest] ${questToOffer.title}", next = offerNodeId, icon = "Question"
                     )
                 )
@@ -220,33 +221,33 @@ object VaultDialogueIntegration {
                 }
 
                 if (blockingKillQuest != null) {
-                    nodes[offerNodeId] = DialogueNode(
-                        content = listOf(Content(subtitle = "Finish ${blockingKillQuest.title} first!")),
+                    nodes[offerNodeId] = makeNode(
+                        content = listOf(makeContent(subtitle = "Finish ${blockingKillQuest.title} first!")),
                         choices = listOf(
-                            Choice(title = "Understood", next = startNodeId, icon = "Doors")
+                            makeChoice(title = "Understood", next = startNodeId, icon = "Doors")
                         )
                     )
                 } else {
-                    nodes[offerNodeId] = DialogueNode(
-                        content = listOf(Content(subtitle = offerText)), choices = listOf(
-                            Choice(
+                    nodes[offerNodeId] = makeNode(
+                        content = listOf(makeContent(subtitle = offerText)), choices = listOf(
+                            makeChoice(
                                 title = "Accept Quest",
                                 action = "startQuest:${questToOffer.id}",
                                 next = acceptedNodeId,
                                 icon = "Speach"
-                            ), Choice(
+                            ), makeChoice(
                                 title = "Not right now", next = startNodeId, icon = "Doors"
                             )
                         )
                     )
 
-                    nodes[acceptedNodeId] = DialogueNode(
+                    nodes[acceptedNodeId] = makeNode(
                         content = listOf(
-                            Content(
+                            makeContent(
                                 subtitle = "Splendid! Track your objectives in the top right HUD. Return to me when you're done!"
                             )
                         ), choices = listOf(
-                            Choice(title = "On my way!", action = "close", icon = "Doors")
+                            makeChoice(title = "On my way!", action = "close", icon = "Doors")
                         )
                     )
                 }
@@ -255,7 +256,7 @@ object VaultDialogueIntegration {
         }
 
         if (modified) {
-            val updatedStartNode = DialogueNode(
+            val updatedStartNode = makeNode(
                 content = startNode.content, next = startNode.next, choices = newChoices
             )
             nodes[startNodeId] = updatedStartNode
@@ -406,4 +407,25 @@ object VaultDialogueIntegration {
 
         return "NPC"
     }
+
+    // Pass all primary constructor arguments explicitly so Kotlin does not emit
+    // DefaultConstructorMarker calls across plugin classloaders.
+    private fun makeNode(
+        content: List<Content>,
+        next: String? = null,
+        choices: List<Choice> = emptyList(),
+    ): DialogueNode = DialogueNode(content, next, choices)
+
+    private fun makeContent(
+        soundEventId: String = "",
+        subtitle: String = "",
+    ): Content = Content(soundEventId, subtitle)
+
+    private fun makeChoice(
+        title: String = "",
+        next: String? = null,
+        action: String? = null,
+        zoneIconImage: String? = null,
+        icon: String? = null,
+    ): Choice = Choice(title, next, action, zoneIconImage, icon)
 }

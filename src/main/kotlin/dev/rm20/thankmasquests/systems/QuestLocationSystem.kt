@@ -32,9 +32,9 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
             Query.and(PLAYER_QUEST_TYPE, TRANSFORM_TYPE, PLAYER_REF_TYPE)
         }
 
-        // Check every 0.5s
-        private const val CHECK_INTERVAL = 0.5f
-        private const val NEAR_AREA_BUFFER = 45.0
+        // Check every 1s
+        private const val CHECK_INTERVAL = 1f
+        const val NEAR_AREA_BUFFER = 85.0
         private const val NEAR_NPC_DISTANCE_SQ = 50.0 * 50.0
         private const val WEAPON_REMOVAL_DELAY_MS = 5_000L
 
@@ -75,6 +75,8 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
     private var timeSinceLastCheck = 0f
 
     override fun tick(dt: Float, systemIndex: Int, store: Store<EntityStore>) {
+        QuestKillSpawner.processSpawnQueue(store)
+
         timeSinceLastCheck += dt
         if (timeSinceLastCheck < CHECK_INTERVAL) return
         timeSinceLastCheck = 0f
@@ -130,7 +132,11 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
                             )
                             if (nearArea.contains(playerPos)) {
                                 nearKillQuestOrNpc = true
-                                QuestKillSpawner.reconcileSpawnedForObjective(store, playerRef, quest, obj, progress)
+                                if (QuestKillSpawner.isObjectiveSpawned(playerUuid, quest.id, obj.id)) {
+                                    QuestKillSpawner.reconcileSpawnedForObjective(store, playerRef, quest, obj, progress)
+                                } else {
+                                    QuestKillSpawner.spawnForObjective(playerRef, quest, obj, progress)
+                                }
                             }
                         }
                     }

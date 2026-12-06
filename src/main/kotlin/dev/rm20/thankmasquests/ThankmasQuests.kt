@@ -4,6 +4,7 @@ import com.hypixel.hytale.assetstore.event.LoadedAssetsEvent
 import com.hypixel.hytale.assetstore.event.RemovedAssetsEvent
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
+import com.hypixel.hytale.server.core.event.events.player.PlayerInputActionEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerInteractEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
@@ -19,6 +20,7 @@ import dev.rm20.thankmasquests.integration.AnglersAlmanacIntegration
 import dev.rm20.thankmasquests.integration.PlayerHuntIntegration
 import dev.rm20.thankmasquests.integration.VaultDialogueIntegration
 import dev.rm20.thankmasquests.integration.VaultShopIntegration
+import dev.rm20.thankmasquests.page.QuestLogPage
 import dev.rm20.thankmasquests.player.PlayerQuestComponent
 import dev.rm20.thankmasquests.quest.Quest
 import dev.rm20.thankmasquests.quest.QuestKillSpawner
@@ -58,6 +60,12 @@ class ThankmasQuests(init: JavaPluginInit) : JavaPlugin(init) {
         entityStoreRegistry.registerSystem(QuestNpcLeashSystem())
 
         commandRegistry.registerCommand(QuestCommand())
+
+        registerInputAction(PlayerInputActionEvent.Started::class.java, "ThankmasQuests_QuestLog") { event ->
+            val ref = event.playerRef
+            if (!ref.isValid) return@registerInputAction
+            event.player.pageManager.openCustomPage(ref, ref.store, QuestLogPage(event.playerRefComponent))
+        }
 
 
         eventRegistry.registerGlobal(PlayerInteractEvent::class.java) { event ->
