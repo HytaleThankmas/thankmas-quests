@@ -1,0 +1,35 @@
+Group {
+  Anchor: (Width: 825, Height: 58);
+
+  Group #CheckOn {
+    Anchor: (Top: 0, Left: 0, Width: 39, Height: 39);
+    Background: (TexturePath: "../ThankmasKit/check_on.png");
+    Visible: false;
+  }
+  Group #CheckOff {
+    Anchor: (Top: 0, Left: 0, Width: 39, Height: 39);
+    Background: (TexturePath: "../ThankmasKit/check_off.png");
+  }
+  Label #TextDone {
+    Anchor: (Top: 0, Left: 57, Width: 600, Height: 39);
+    Style: (FontSize: 22, TextColor: #9FB0C4, HorizontalAlignment: Start, VerticalAlignment: Center);
+    Text: "";
+    Visible: false;
+  }
+  Label #Text {
+    Anchor: (Top: 0, Left: 57, Width: 600, Height: 39);
+    Style: (FontSize: 22, TextColor: #FFFFFF, RenderBold: true, HorizontalAlignment: Start, VerticalAlignment: Center);
+    Text: "";
+  }
+  Label #CountDone {
+    Anchor: (Top: 0, Left: 664, Width: 160, Height: 39);
+    Style: (FontSize: 21, TextColor: #7FD08F, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center);
+    Text: "";
+    Visible: false;
+  }
+  Label #Count {
+    Anchor: (Top: 0, Left: 664, Width: 160, Height: 39);
+    Style: (FontSize: 21, TextColor: #FFE08A, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center);
+    Text: "";
+  }
+}

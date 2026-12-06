@@ -8,12 +8,14 @@ import com.hypixel.hytale.server.core.command.system.CommandContext
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractCommandCollection
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand
+import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import dev.rm20.thankmasquests.hud.QuestHud
 import dev.rm20.thankmasquests.integration.AnglersAlmanacIntegration
+import dev.rm20.thankmasquests.page.QuestLogPage
 import dev.rm20.thankmasquests.player.PlayerQuestComponent
 import dev.rm20.thankmasquests.quest.QuestKillSpawner
 import dev.rm20.thankmasquests.quest.QuestManager
@@ -30,6 +32,7 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
         addAliases("quests", "q")
         requireNoPermission()
 
+        addSubCommand(LogSubCommand())
         addSubCommand(ListSubCommand())
         addSubCommand(InfoSubCommand())
         addSubCommand(TrackSubCommand())
@@ -38,6 +41,23 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
         addSubCommand(CompleteSubCommand())
         addSubCommand(ResetSubCommand())
         addSubCommand(FishSubCommand())
+    }
+
+    private class LogSubCommand : AbstractPlayerCommand("log", "Open the quest log") {
+        init {
+            requireNoPermission()
+        }
+
+        override fun execute(
+            @Nonnull context: CommandContext,
+            @Nonnull store: Store<EntityStore>,
+            @Nonnull ref: Ref<EntityStore>,
+            @Nonnull playerRef: PlayerRef,
+            @Nonnull world: World
+        ) {
+            val player = store.getComponent(ref, Player.getComponentType()) ?: return
+            player.pageManager.openCustomPage(ref, store, QuestLogPage(playerRef))
+        }
     }
 
     private class AbandonSubCommand : AbstractPlayerCommand("abandon", "Abandon an active quest") {

@@ -1,0 +1,23 @@
+Group {
+  Anchor: (Width: 126, Height: 140);
+
+  Group #Slot {
+    Anchor: (Top: 0, Left: 0, Width: 105, Height: 105);
+    Background: PatchStyle(TexturePath: "../ThankmasKit/slot.png", Border: 30);
+    Group #CoinIcon {
+      Anchor: (Top: 24, Left: 24, Width: 57, Height: 57);
+      Background: (TexturePath: "../ThankmasKit/icon_coin.png");
+      Visible: false;
+    }
+    ItemSlot #ItemIcon {
+      Anchor: (Top: 14, Left: 14, Width: 77, Height: 77);
+      ShowQualityBackground: false;
+      Visible: false;
+    }
+  }
+  Label #Amount {
+    Anchor: (Top: 110, Left: 0, Width: 105, Height: 30);
+    Style: (FontSize: 19, TextColor: #FFE08A, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: "";
+  }
+}
