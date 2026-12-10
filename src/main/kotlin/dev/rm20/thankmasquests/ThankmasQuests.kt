@@ -5,7 +5,6 @@ import com.hypixel.hytale.assetstore.event.RemovedAssetsEvent
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerInputActionEvent
-import com.hypixel.hytale.server.core.event.events.player.PlayerInteractEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
@@ -34,12 +33,13 @@ import dev.rm20.thankmasquests.storage.QuestStore
 import dev.rm20.thankmasquests.storage.StoredActiveQuest
 import dev.rm20.thankmasquests.storage.StoredObjective
 import dev.rm20.thankmasquests.systems.QuestGatherSystem
-import dev.rm20.thankmasquests.systems.QuestInteractionListener
 import dev.rm20.thankmasquests.systems.QuestKillSystem
 import dev.rm20.thankmasquests.systems.QuestLocationSystem
 import dev.rm20.thankmasquests.systems.QuestNpcDamageFilterSystem
 import dev.rm20.thankmasquests.systems.QuestNpcLeashSystem
 import dev.rm20.thankmasquests.systems.QuestNpcVisibilitySystem
+import dev.rm20.thankmasquests.systems.QuestUseBlockSystem
+import dev.rm20.thankmasquests.systems.QuestUseEntitySystem
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.logging.Level
@@ -131,6 +131,8 @@ class ThankmasQuests(init: JavaPluginInit) : JavaPlugin(init) {
         entityStoreRegistry.registerSystem(QuestLocationSystem())
         entityStoreRegistry.registerSystem(QuestKillSystem())
         entityStoreRegistry.registerSystem(QuestGatherSystem())
+        entityStoreRegistry.registerSystem(QuestUseBlockSystem())
+        entityStoreRegistry.registerSystem(QuestUseEntitySystem())
         entityStoreRegistry.registerSystem(QuestNpcVisibilitySystem())
         entityStoreRegistry.registerSystem(QuestNpcDamageFilterSystem())
         entityStoreRegistry.registerSystem(QuestNpcLeashSystem())
@@ -141,11 +143,6 @@ class ThankmasQuests(init: JavaPluginInit) : JavaPlugin(init) {
             val ref = event.playerRef
             if (!ref.isValid) return@registerInputAction
             event.player.pageManager.openCustomPage(ref, ref.store, QuestLogPage(event.playerRefComponent))
-        }
-
-
-        eventRegistry.registerGlobal(PlayerInteractEvent::class.java) { event ->
-            QuestInteractionListener.onPlayerInteract(event)
         }
 
         try {

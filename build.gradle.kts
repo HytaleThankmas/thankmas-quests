@@ -41,10 +41,10 @@ dependencies {
 
     compileOnly(project(":plugins:thankmas-vault"))
     compileOnly(files("../../libs/AnglersAlmanac-1.2.2-Thankmas.jar"))
-    compileOnly("com.melodic:ThankmasNet:1.0.1")
+    compileOnly("com.melodic:ThankmasNet:1.1.0")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
-    testImplementation("com.melodic:ThankmasNet:1.0.1")
+    testImplementation("com.melodic:ThankmasNet:1.1.0")
     testImplementation("com.google.code.gson:gson:2.11.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
