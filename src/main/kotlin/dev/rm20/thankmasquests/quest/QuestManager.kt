@@ -296,6 +296,7 @@ object QuestManager {
 
         val started = comp.startQuest(quest)
         if (started) {
+            QuestHud.clearTemporaryOverride(playerRef.uuid)
             comp.getActiveQuest(quest.id)?.let {
                 recordQuestStarted(playerRef.uuid, it, comp.trackedQuestId)
             }
