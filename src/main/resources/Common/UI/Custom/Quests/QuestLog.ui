@@ -133,7 +133,7 @@ Group #Root {
           Text: "OBJECTIVES";
         }
         Group #ObjectivesContainer {
-          Anchor: (Top: 264, Left: 36, Width: 840, Height: 176);
+          Anchor: (Top: 264, Left: 36, Width: 840, Height: 232);
           LayoutMode: TopScrolling;
           ScrollbarStyle: ScrollbarStyle(Spacing: 6, Size: 6, Background: (TexturePath: "../ThankmasKit/bar_track_s.png", Border: 3), Handle: (TexturePath: "../ThankmasKit/bar_fill_flat.png", Border: 3));
           Group #Objectives {
@@ -141,25 +141,25 @@ Group #Root {
           }
         }
         Label #RewardTitle {
-          Anchor: (Top: 450, Left: 36, Width: 400, Height: 28);
+          Anchor: (Top: 506, Left: 36, Width: 400, Height: 24);
           Style: (FontSize: 17, TextColor: #F5C04A, RenderBold: true, LetterSpacing: 3, HorizontalAlignment: Start, VerticalAlignment: Center);
           Text: "REWARDS";
         }
         Group #Rewards {
-          Anchor: (Top: 486, Left: 36, Width: 540, Height: 140);
+          Anchor: (Top: 534, Left: 36, Width: 395, Height: 96);
           LayoutMode: Left;
         }
         TextButton #Track {
-          Anchor: (Top: 486, Left: 597, Width: 264, Height: 69);
+          Anchor: (Top: 560, Left: 445, Width: 200, Height: 60);
           Style: TextButtonStyle(
-            Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
-            Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
-            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_pressed.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center))
+            Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_default.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_hover.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_pressed.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center))
           );
           Text: "TRACK";
         }
         TextButton #Abandon {
-          Anchor: (Top: 567, Left: 597, Width: 264, Height: 63);
+          Anchor: (Top: 560, Left: 661, Width: 200, Height: 60);
           Style: TextButtonStyle(
             Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_default.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
             Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_hover.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
