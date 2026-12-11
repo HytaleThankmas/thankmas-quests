@@ -8,6 +8,11 @@ import com.hypixel.hytale.server.core.inventory.ItemStack
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import dev.rm20.thankmasquests.ThankmasQuests.Companion.recordObjectiveUpdated
+import dev.rm20.thankmasquests.ThankmasQuests.Companion.recordQuestAbandoned
+import dev.rm20.thankmasquests.ThankmasQuests.Companion.recordQuestCompleted
+import dev.rm20.thankmasquests.ThankmasQuests.Companion.recordQuestStarted
+import dev.rm20.thankmasquests.ThankmasQuests.Companion.recordTrackedQuest
 import dev.rm20.thankmasquests.hud.QuestHud
 import dev.rm20.thankmasquests.player.ActiveQuestProgress
 import dev.rm20.thankmasquests.player.PlayerQuestComponent
@@ -215,6 +220,7 @@ object QuestManager {
         val comp = ensureQuestComponent(ref, store)
         val updated = comp.setTrackedQuest(questId)
         if (updated) {
+            recordTrackedQuest(playerRef.uuid, comp.trackedQuestId)
             QuestHud.clearTemporaryOverride(playerRef.uuid)
             QuestHud.updateForPlayer(ref)
         }
@@ -290,6 +296,10 @@ object QuestManager {
 
         val started = comp.startQuest(quest)
         if (started) {
+            QuestHud.clearTemporaryOverride(playerRef.uuid)
+            comp.getActiveQuest(quest.id)?.let {
+                recordQuestStarted(playerRef.uuid, it, comp.trackedQuestId)
+            }
             QuestKillSpawner.spawnForQuest(playerRef, quest, comp.getActiveQuest(quest.id))
             QuestNotifier.notifyQuestStarted(playerRef, quest)
         }
@@ -318,6 +328,7 @@ object QuestManager {
 
         val removed = comp.abandonQuest(questId)
         if (removed) {
+            recordQuestAbandoned(playerRef.uuid, questId, comp.trackedQuestId)
             QuestHud.clearTemporaryOverride(playerRef.uuid)
             QuestKillSpawner.despawnForPlayer(store, playerRef.uuid.toString(), questId)
             if (getActiveKillQuest(comp) == null) {
@@ -349,6 +360,11 @@ object QuestManager {
             val oldQuest = QuestRegistry.getQuest(activeEntry.first)
             val oldTitle = oldQuest?.title ?: activeEntry.first
             comp.abandonQuest(activeEntry.first)
+            recordQuestAbandoned(
+                playerRef.uuid,
+                activeEntry.first,
+                comp.trackedQuestId
+            )
             playerRef.sendMessage(
                 Message.raw("Abandoned previous quest '$oldTitle' to start a new quest.").color("#FFAA00")
             )
@@ -381,6 +397,17 @@ object QuestManager {
 
         val current = active.getProgress(objective.id) + amount
         val completed = active.updateProgress(objective.id, current, objective.count)
+
+        val autoCompleted = completed && active.isAllObjectivesComplete(quest) && quest.autoCompleteOnFinish
+        if (!autoCompleted) {
+            recordObjectiveUpdated(
+                playerRef.uuid,
+                quest.id,
+                objective.id,
+                active.getProgress(objective.id),
+                completed
+            )
+        }
 
         if (completed) {
             QuestHud.onObjectiveUpdated(ref, quest.id, objective.id)
@@ -428,6 +455,17 @@ object QuestManager {
 
         if (clamped == previous && completed == wasComplete) {
             return false
+        }
+
+        val autoCompleted = completed && !wasComplete && active.isAllObjectivesComplete(quest) && quest.autoCompleteOnFinish
+        if (!autoCompleted) {
+            recordObjectiveUpdated(
+                playerRef.uuid,
+                quest.id,
+                objective.id,
+                clamped,
+                completed
+            )
         }
 
         if (completed && !wasComplete) {
@@ -557,6 +595,11 @@ object QuestManager {
 
         // Mark Completed in component
         comp.completeQuest(quest)
+        recordQuestCompleted(
+            playerRef.uuid,
+            quest.id,
+            comp.trackedQuestId
+        )
         QuestKillSpawner.despawnForPlayer(store, playerRef.uuid.toString(), quest.id)
 
         // Send Notification

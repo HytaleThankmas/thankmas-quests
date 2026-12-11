@@ -21,6 +21,8 @@ import java.util.logging.Level
 
 object VaultDialogueIntegration {
 
+    private const val QUEST_CHOICE_TEXT_COLOR = "#FFE08A"
+
     fun registerActions() {
         // start quest
         DialogueActionRegistry.register("startQuest", keepCamera = true) { playerRef, npcRef, choice ->
@@ -184,7 +186,10 @@ object VaultDialogueIntegration {
             val progressNodeId = "quest_progress_${quest.id}"
             newChoices.add(
                 0, makeChoice(
-                    title = "[In Progress] ${quest.title}", next = progressNodeId, icon = "Question"
+                    title = "[In Progress] ${quest.title}",
+                    next = progressNodeId,
+                    icon = "Quest",
+                    textColor = QUEST_CHOICE_TEXT_COLOR
                 )
             )
 
@@ -210,7 +215,10 @@ object VaultDialogueIntegration {
 
                 newChoices.add(
                     0, makeChoice(
-                        title = "[Quest] ${questToOffer.title}", next = offerNodeId, icon = "Question"
+                        title = "[Quest] ${questToOffer.title}",
+                        next = offerNodeId,
+                        icon = "Quest",
+                        textColor = QUEST_CHOICE_TEXT_COLOR
                     )
                 )
 
@@ -427,5 +435,6 @@ object VaultDialogueIntegration {
         action: String? = null,
         zoneIconImage: String? = null,
         icon: String? = null,
-    ): Choice = Choice(title, next, action, zoneIconImage, icon)
+        textColor: String? = null,
+    ): Choice = Choice(title, next, action, zoneIconImage, icon, textColor)
 }

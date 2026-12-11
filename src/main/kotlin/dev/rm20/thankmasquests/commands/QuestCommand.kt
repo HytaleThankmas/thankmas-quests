@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProv
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import dev.rm20.thankmasquests.ThankmasQuests.Companion.recordQuestReset
 import dev.rm20.thankmasquests.hud.QuestHud
 import dev.rm20.thankmasquests.integration.AnglersAlmanacIntegration
 import dev.rm20.thankmasquests.page.QuestLogPage
@@ -416,6 +417,11 @@ class QuestCommand : AbstractCommandCollection("quest", "Quest management and qu
                 val comp = store.getComponent(ref, PlayerQuestComponent.componentType)
                 if (comp != null) {
                     comp.resetQuest(questId)
+                    recordQuestReset(
+                        targetRef.uuid,
+                        questId,
+                        comp.trackedQuestId
+                    )
                     QuestKillSpawner.despawnForPlayer(store, targetRef.uuid.toString(), questId)
                     QuestHud.updateForPlayer(targetRef)
                     context.sendMessage(

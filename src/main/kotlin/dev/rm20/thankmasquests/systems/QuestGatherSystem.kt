@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.component.system.tick.TickingSystem
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import dev.rm20.thankmasquests.ThankmasQuests.Companion.recordObjectiveUpdated
 import dev.rm20.thankmasquests.hud.QuestHud
 import dev.rm20.thankmasquests.player.PlayerQuestComponent
 import dev.rm20.thankmasquests.quest.QuestGatherHelper
@@ -62,6 +63,19 @@ class QuestGatherSystem : TickingSystem<EntityStore>() {
                             if (displayedCount != oldCount || wasCompleted != isCompleted) {
                                 progress.setObjectiveProgress(obj.id, displayedCount, obj.count)
                                 updatedObjectiveIds.add(obj.id)
+
+                                val autoCompleted = !wasCompleted && isCompleted &&
+                                    progress.isAllObjectivesComplete(quest) && quest.autoCompleteOnFinish
+
+                                if (!autoCompleted) {
+                                    recordObjectiveUpdated(
+                                        playerRef.uuid,
+                                        quest.id,
+                                        obj.id,
+                                        displayedCount,
+                                        isCompleted
+                                    )
+                                }
 
                                 if (!wasCompleted && isCompleted) {
                                     QuestNotifier.notifyObjectiveCompleted(playerRef, quest, obj)

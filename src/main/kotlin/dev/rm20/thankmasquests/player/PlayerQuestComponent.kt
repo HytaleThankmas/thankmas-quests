@@ -134,9 +134,7 @@ class PlayerQuestComponent : Component<EntityStore> {
             progress.objectives[obj.id.lowercase()] = ObjectiveProgress(obj.id, 0, false)
         }
         activeQuests[key] = progress
-        if (trackedQuestId.isNullOrEmpty() || !hasActiveQuest(trackedQuestId!!)) {
-            trackedQuestId = key
-        }
+        trackedQuestId = key
         return true
     }
 
