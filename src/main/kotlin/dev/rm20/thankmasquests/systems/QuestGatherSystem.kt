@@ -35,6 +35,8 @@ class QuestGatherSystem : TickingSystem<EntityStore>() {
         if (timeSinceLastCheck < CHECK_INTERVAL) return
         timeSinceLastCheck = 0f
 
+        val deferredActions = mutableListOf<() -> Unit>()
+
         store.forEachChunk(QUERY, BiConsumer { chunk, _ ->
             val size = chunk.size()
             for (i in 0 until size) {
@@ -81,7 +83,9 @@ class QuestGatherSystem : TickingSystem<EntityStore>() {
                                     QuestNotifier.notifyObjectiveCompleted(playerRef, quest, obj)
                                     if (progress.isAllObjectivesComplete(quest)) {
                                         if (quest.autoCompleteOnFinish) {
-                                            QuestManager.completeQuest(playerRef, quest.id)
+                                            deferredActions.add {
+                                                QuestManager.completeQuest(playerRef, quest.id)
+                                            }
                                         } else {
                                             QuestNotifier.notifyQuestReadyToTurnIn(playerRef, quest)
                                         }
@@ -92,10 +96,18 @@ class QuestGatherSystem : TickingSystem<EntityStore>() {
                     }
 
                     for (objId in updatedObjectiveIds) {
-                        QuestHud.onObjectiveUpdated(ref, quest.id, objId)
+                        deferredActions.add {
+                            if (ref.isValid) {
+                                QuestHud.onObjectiveUpdated(ref, quest.id, objId)
+                            }
+                        }
                     }
                 }
             }
         })
+
+        for (action in deferredActions) {
+            action()
+        }
     }
 }

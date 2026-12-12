@@ -16,6 +16,7 @@ import java.util.logging.Level
 object AnglersAlmanacIntegration {
     const val QUEST_ID = "fish_hunt"
     private const val DEFAULT_VOLUME = "River"
+    private val EXCLUDED_VOLUMES = setOf("fishing_fountain")
 
     private data class VolumeFishEntry(
         val fishId: String,
@@ -77,6 +78,7 @@ object AnglersAlmanacIntegration {
             val targetVolumes = if (rawVolumes.isEmpty()) listOf(DEFAULT_VOLUME) else rawVolumes
 
             for (volume in targetVolumes) {
+                if (EXCLUDED_VOLUMES.contains(volume.lowercase())) continue
                 val fishMap = byVolume.getOrPut(volume) { linkedMapOf() }
                 fishMap[baseItemId.lowercase()] = entry
             }

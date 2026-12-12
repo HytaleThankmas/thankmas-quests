@@ -1,3 +1,5 @@
+$C = "../Common.ui";
+
 SceneBlur {}
 
 Group #Root {
@@ -24,7 +26,8 @@ Group #Root {
         Style: TextButtonStyle(
           Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
           Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
-          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Sounds: $C.@ButtonSounds,
         );
         Text: "Active";
       }
@@ -42,7 +45,8 @@ Group #Root {
         Style: TextButtonStyle(
           Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
           Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
-          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Sounds: $C.@ButtonSounds,
         );
         Text: "Available";
       }
@@ -61,7 +65,8 @@ Group #Root {
         Style: TextButtonStyle(
           Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_default.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
           Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_hover.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
-          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/tab_active.png", Border: 30), LabelStyle: (FontSize: 22, TextColor: #E9EEF5, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)),
+          Sounds: $C.@ButtonSounds,
         );
         Text: "Completed";
       }
@@ -78,10 +83,11 @@ Group #Root {
       Button #Close {
         Anchor: (Top: 54, Left: 1398, Width: 60, Height: 60);
         Style: ButtonStyle(
-        Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_default.png", Border: 20)),
-        Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20)),
-        Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20))
-      );
+          Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_default.png", Border: 20)),
+          Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20)),
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20)),
+          Sounds: $C.@ButtonSounds,
+        );
         Group #CloseIcon {
           Anchor: (Top: 15, Left: 15, Width: 30, Height: 30);
           Background: (TexturePath: "../ThankmasKit/icon_close.png");
@@ -154,7 +160,8 @@ Group #Root {
           Style: TextButtonStyle(
             Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_default.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
             Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_hover.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
-            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_pressed.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center))
+            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_gold_pressed.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #2A1A0A, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Sounds: $C.@ButtonSounds,
           );
           Text: "TRACK";
         }
@@ -163,7 +170,8 @@ Group #Root {
           Style: TextButtonStyle(
             Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_default.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
             Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_hover.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
-            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_pressed.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center))
+            Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/button_red_pressed.png", Border: 30), LabelStyle: (FontSize: 20, TextColor: #FFFFFF, RenderBold: true, LetterSpacing: 2, HorizontalAlignment: Center, VerticalAlignment: Center)),
+            Sounds: $C.@ButtonSounds,
           );
           Text: "ABANDON";
         }

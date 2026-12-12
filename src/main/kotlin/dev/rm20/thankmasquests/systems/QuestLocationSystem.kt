@@ -95,6 +95,8 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
             }
         )
 
+        val deferredActions = mutableListOf<() -> Unit>()
+
         store.forEachChunk(QUERY, BiConsumer { chunk, _ ->
             val size = chunk.size()
             for (i in 0 until size) {
@@ -106,7 +108,11 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
                 val playerRef = chunk.getComponent(i, PLAYER_REF_TYPE) ?: continue
 
                 if (questComp.activeQuests.isEmpty()) {
-                    handleWeaponSync(ref, store, playerRef, shouldHaveWeapon = false)
+                    deferredActions.add {
+                        if (ref.isValid) {
+                            handleWeaponSync(ref, store, playerRef, shouldHaveWeapon = false)
+                        }
+                    }
                     continue
                 }
 
@@ -120,7 +126,9 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
                     for (obj in quest.objectives) {
                         if (obj is QuestObjective.GoToLocation && !progress.isObjectiveComplete(obj.id)) {
                             if (obj.area.contains(playerPos)) {
-                                QuestManager.advanceObjective(playerRef, quest.id, obj.id, 1)
+                                deferredActions.add {
+                                    QuestManager.advanceObjective(playerRef, quest.id, obj.id, 1)
+                                }
                             }
                         } else if (obj is QuestObjective.KillEntity && !progress.isObjectiveComplete(obj.id)) {
                             val area = obj.targetLocation
@@ -133,9 +141,13 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
                             if (nearArea.contains(playerPos)) {
                                 nearKillQuestOrNpc = true
                                 if (QuestKillSpawner.isObjectiveSpawned(playerUuid, quest.id, obj.id)) {
-                                    QuestKillSpawner.reconcileSpawnedForObjective(store, playerRef, quest, obj, progress)
+                                    deferredActions.add {
+                                        QuestKillSpawner.reconcileSpawnedForObjective(store, playerRef, quest, obj, progress)
+                                    }
                                 } else {
-                                    QuestKillSpawner.spawnForObjective(playerRef, quest, obj, progress)
+                                    deferredActions.add {
+                                        QuestKillSpawner.spawnForObjective(playerRef, quest, obj, progress)
+                                    }
                                 }
                             }
                         }
@@ -154,8 +166,17 @@ class QuestLocationSystem : TickingSystem<EntityStore>() {
                     }
                 }
 
-                handleWeaponSync(ref, store, playerRef, shouldHaveWeapon = nearKillQuestOrNpc)
+                val shouldHaveWeapon = nearKillQuestOrNpc
+                deferredActions.add {
+                    if (ref.isValid) {
+                        handleWeaponSync(ref, store, playerRef, shouldHaveWeapon = shouldHaveWeapon)
+                    }
+                }
             }
         })
+
+        for (action in deferredActions) {
+            action()
+        }
     }
 }

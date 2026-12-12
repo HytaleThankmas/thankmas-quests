@@ -33,6 +33,7 @@ class QuestLogPage(playerRef: PlayerRef) : InteractiveCustomUIPage<QuestLogPage.
 
     private var tab = Tab.ACTIVE
     private var selectedId: String? = null
+    private var builtIds: List<String> = emptyList()
 
     override fun build(
         @Nonnull ref: Ref<EntityStore>,
@@ -62,6 +63,7 @@ class QuestLogPage(playerRef: PlayerRef) : InteractiveCustomUIPage<QuestLogPage.
         ui.set("#Detail.Visible", selected != null)
         ui.set("#Empty.Visible", selected == null)
         if (selected == null) {
+            builtIds = emptyList()
             ui.set("#Empty.Text", when (tab) {
                 Tab.ACTIVE -> "You have no active quests! Speak with NPCs in the world to find quests."
                 Tab.AVAILABLE -> "No quests are available right now."
@@ -70,6 +72,7 @@ class QuestLogPage(playerRef: PlayerRef) : InteractiveCustomUIPage<QuestLogPage.
             return
         }
 
+        builtIds = entries.map { it.quest.id }
         ui.clear("#QuestList")
         for ((i, entry) in entries.withIndex()) {
             ui.append("#QuestList", "Quests/QuestLogRow.ui")
@@ -208,12 +211,16 @@ class QuestLogPage(playerRef: PlayerRef) : InteractiveCustomUIPage<QuestLogPage.
                 tab = Tab.entries.firstOrNull { it.name == data.value } ?: return
                 selectedId = null
             }
-            "select" -> selectedId = data.value
+            "select" -> {
+                selectedId = data.value
+                return updateSelectionAndDetail(ref, store, updateRows = true)
+            }
             "track" -> {
                 val id = selectedId ?: return
                 val tracked = store.getComponent(ref, PlayerQuestComponent.componentType)
                     ?.getTrackedQuest()?.questId.equals(id, ignoreCase = true)
                 QuestManager.trackQuest(playerRef, if (tracked) null else id)
+                return updateSelectionAndDetail(ref, store, updateRows = false)
             }
             "abandon" -> {
                 QuestManager.abandonQuest(playerRef, selectedId ?: return)
@@ -222,6 +229,25 @@ class QuestLogPage(playerRef: PlayerRef) : InteractiveCustomUIPage<QuestLogPage.
             else -> return
         }
         rebuild()
+    }
+
+    private fun updateSelectionAndDetail(ref: Ref<EntityStore>, store: Store<EntityStore>, updateRows: Boolean) {
+        val comp = store.getComponent(ref, PlayerQuestComponent.componentType)
+        val trackedId = comp?.getTrackedQuest()?.questId
+        val entries = entries(ref, store, comp)
+        if (entries.map { it.quest.id } != builtIds) return rebuild()
+
+        val selected = entries.firstOrNull { it.quest.id.equals(selectedId, ignoreCase = true) } ?: return rebuild()
+        selectedId = selected.quest.id
+
+        val ui = UICommandBuilder()
+        if (updateRows) {
+            for ((i, entry) in entries.withIndex()) {
+                ui.set("#QuestList[$i] #Selected.Visible", entry === selected)
+            }
+        }
+        detail(ui, selected, trackedId)
+        sendUpdate(ui)
     }
 
     class EventDataIn {
